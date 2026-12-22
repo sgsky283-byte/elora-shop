@@ -1,0 +1,141 @@
+
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#f5f1e8">
+<title>ELORA | فروشگاه اکسسوری</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;500;600;700;800&display=swap');
+
+:root {
+  --cream:#f5f1e8;
+  --white:#fffdf8;
+  --olive:#737b54;
+  --dark:#292b24;
+  --muted:#888879;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--cream);color:var(--dark);font-family:'Vazirmatn',sans-serif}
+button,input{font:inherit}
+header{height:76px;padding:0 7%;display:flex;align-items:center;justify-content:space-between;background:#fffdf8;border-bottom:1px solid #e8e3d8;position:sticky;top:0;z-index:5}
+.logo{font-size:27px;font-weight:800;letter-spacing:4px;color:#596344}
+nav{display:flex;gap:28px}
+nav a{text-decoration:none;color:#555;font-size:14px}
+.actions{display:flex;gap:12px;align-items:center}
+.icon-btn{border:1px solid #e5e0d5;background:transparent;border-radius:50px;padding:9px 14px;cursor:pointer}
+.hero{margin:30px auto;width:86%;min-height:430px;border-radius:5px;background:linear-gradient(90deg,rgba(30,35,25,.05),rgba(30,35,25,.62)),linear-gradient(135deg,#d9d0bd,#899071);display:flex;align-items:center;padding:7%;color:white}
+.hero-content{max-width:490px}
+.eyebrow{letter-spacing:3px;font-size:12px}
+.hero h1{font-size:clamp(35px,6vw,65px);line-height:1.35;margin:15px 0}
+.hero p{line-height:2;color:#f5f2e9}
+.primary{display:inline-block;background:#f8f4e9;color:#303526;text-decoration:none;padding:13px 28px;border:0;cursor:pointer;margin-top:15px}
+.section{width:86%;margin:75px auto}
+.section-head{display:flex;justify-content:space-between;align-items:end;margin-bottom:25px}
+.section h2{font-size:25px;margin:0}
+.section-head p{color:var(--muted);font-size:13px;margin:8px 0 0}
+.categories{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+.category{min-height:150px;background:#e8e3d7;display:flex;align-items:end;padding:23px;text-decoration:none;color:var(--dark);font-size:19px;font-weight:600;transition:.2s}
+.category:hover{background:#dcd9c9}
+.category:nth-child(2){background:#dce0d1}
+.category:nth-child(3){background:#e5ded2}
+.search{width:100%;padding:14px 18px;border:1px solid #ded9ce;background:#fffdf8;outline:none;border-radius:2px}
+.empty{background:#fffdf8;padding:55px 20px;text-align:center;margin-top:20px}
+.empty .symbol{font-size:38px;color:var(--olive)}
+.empty h3{font-size:19px}
+.empty p{color:var(--muted);font-size:14px}
+.installment{background:#e4e6d9;padding:40px 7%;display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap}
+.installment h2{font-size:23px}
+.installment p{color:#656b55;line-height:2}
+.installment strong{font-size:27px;color:#596344}
+footer{background:#292b24;color:#eee9dc;padding:45px 7%;margin-top:75px}
+footer .logo{color:#e8e5d7}
+footer p{font-size:13px;color:#c5c2b6;line-height:2}
+@media(max-width:650px){
+ header{padding:0 5%;height:65px}
+ nav{display:none}
+ .hero{width:92%;min-height:370px;padding:8%}
+ .section{width:90%;margin:55px auto}
+ .categories{grid-template-columns:1fr}
+ .category{min-height:110px}
+ .section-head{display:block}
+ .installment{padding:30px 6%}
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">ELORA</div>
+  <nav>
+    <a href="#">خانه</a>
+    <a href="#categories">دسته‌بندی‌ها</a>
+    <a href="#products">محصولات</a>
+    <a href="#installments">خرید اقساطی</a>
+  </nav>
+  <div class="actions">
+    <button class="icon-btn" onclick="document.getElementById('search').focus()">⌕ جستجو</button>
+    <button class="icon-btn" onclick="alert('سبد خرید به‌زودی فعال می‌شود')">♡</button>
+  </div>
+</header>
+
+<main>
+<section class="hero">
+  <div class="hero-content">
+    <div class="eyebrow">THE ELORA COLLECTION</div>
+    <h1>زیبایی در جزئیات است.</h1>
+    <p>انتخابی متفاوت برای استایلی که امضای توست.</p>
+    <a class="primary" href="#products">مشاهده فروشگاه</a>
+  </div>
+</section>
+
+<section class="section" id="categories">
+  <div class="section-head">
+    <div>
+      <h2>دسته‌بندی محصولات</h2>
+      <p>جزئیات کوچک، تفاوت‌های بزرگ</p>
+    </div>
+  </div>
+  <div class="categories">
+    <a class="category" href="#products">گردنبندها ↗</a>
+    <a class="category" href="#products">گوشواره‌ها ↗</a>
+    <a class="category" href="#products">اکسسوری‌های خاص ↗</a>
+  </div>
+</section>
+
+<section class="section" id="products">
+  <div class="section-head">
+    <div>
+      <h2>محصولات ELORA</h2>
+      <p>مجموعه‌ای برای انتخاب تو</p>
+    </div>
+  </div>
+  <input id="search" class="search" type="search" placeholder="نام محصول مورد نظرت را جستجو کن...">
+  <div class="empty">
+    <div class="symbol">✧</div>
+    <h3>به‌زودی، انتخاب‌های تو اینجا هستند.</h3>
+    <p>محصولات فروشگاه پس از راه‌اندازی پنل مدیریت اضافه می‌شوند.</p>
+  </div>
+</section>
+
+<section class="installment" id="installments">
+  <div>
+    <h2>خرید آسان‌تر با ELORA</h2>
+    <p>مبلغ خریدت را در چهار قسط مساوی پرداخت کن.<br>بدون افزایش قیمت؛ شفاف و ساده.</p>
+  </div>
+  <div>
+    <strong>۴ قسط مساوی</strong>
+    <p>بدون کارمزد اضافه از طرف فروشگاه</p>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="logo">ELORA</div>
+  <p>زیبایی در جزئیات است.</p>
+  <p>تمام حقوق این فروشگاه محفوظ است.</p>
+</footer>
+
+</body>
+</html>
