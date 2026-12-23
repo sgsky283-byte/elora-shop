@@ -1,259 +1,195 @@
-
 import { db, auth } from "./firebase-config.js";
-
-import {
-  collection,
-  addDoc,
-  getDocs,
-  deleteDoc,
-  doc,
-  serverTimestamp
-} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
-
-import {
-  signInWithEmailAndPassword,
-  signOut
-} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
+import { collection, addDoc, getDocs, deleteDoc, doc, serverTimestamp, updateDoc, setDoc } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
+import { signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
 
 const ADMIN_UID = "Y9dWnm02zkay2LFVtcPYgZcBGG63";
-
 const $ = id => document.getElementById(id);
+const collections = ["products","orders","customers","coupons","banners","pages","reviews","supportTickets","loyalty"];
+let productCache = [], orderCache = [], reportCache = [];
 
-function showLogin() {
-  $("login").style.display = "block";
-  $("dashboard").style.display = "none";
+function msg(id, text){ if($(id)) $(id).textContent = text; }
+function esc(v){ return String(v ?? "").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"}[c])); }
+function money(v){ return Number(v||0).toLocaleString("fa-IR")+" تومان"; }
+function showLogin(){ $("login").classList.remove("hidden"); $("dashboard").classList.add("hidden"); }
+function showDashboard(){ $("login").classList.add("hidden"); $("dashboard").classList.remove("hidden"); }
+function tab(name){
+  document.querySelectorAll(".panel").forEach(x=>x.classList.remove("active"));
+  document.querySelectorAll("#nav button").forEach(x=>x.classList.toggle("active",x.dataset.tab===name));
+  $("panel-"+name)?.classList.add("active");
+  if(name==="orders") loadOrders();
+  if(name==="customers") loadCustomers();
+  if(name==="coupons") loadGeneric("coupons","couponsList");
+  if(name==="banners") loadGeneric("banners","bannersList");
+  if(name==="reviews") loadReviews();
+  if(name==="support") loadSupport();
+  if(name==="loyalty") loadGeneric("loyalty","loyaltyList");
+  if(name==="reports") makeReport();
+}
+document.querySelectorAll("#nav button").forEach(b=>b.addEventListener("click",()=>tab(b.dataset.tab)));
+
+async function compressImage(file){
+  if(!file) return "";
+  if(!file.type.startsWith("image/")) throw new Error("فایل انتخاب‌شده عکس نیست.");
+  const url=URL.createObjectURL(file), img=new Image();
+  try{
+    await new Promise((res,rej)=>{img.onload=res;img.onerror=rej;img.src=url;});
+    let w=img.width,h=img.height,scale=Math.min(900/w,900/h,1);w=Math.round(w*scale);h=Math.round(h*scale);
+    const c=document.createElement("canvas");c.width=w;c.height=h;c.getContext("2d").drawImage(img,0,0,w,h);
+    let q=.68,data=c.toDataURL("image/jpeg",q);
+    while(data.length>650000&&q>.28){q-=.08;data=c.toDataURL("image/jpeg",q);}
+    if(data.length>650000) throw new Error("عکس بزرگ است؛ عکس کم‌حجم‌تری انتخاب کن.");
+    return data;
+  }finally{URL.revokeObjectURL(url);}
 }
 
-function showDashboard() {
-  $("login").style.display = "none";
-  $("dashboard").style.display = "block";
-}
-
-// فشرده‌سازی عکس برای ذخیره رایگان در Firestore
-async function compressImage(file) {
-  if (!file) return "";
-
-  if (!file.type.startsWith("image/")) {
-    throw new Error("لطفاً یک عکس انتخاب کن.");
-  }
-
-  const image = new Image();
-  const url = URL.createObjectURL(file);
-
-  try {
-    await new Promise((resolve, reject) => {
-      image.onload = resolve;
-      image.onerror = reject;
-      image.src = url;
-    });
-
-    const canvas = document.createElement("canvas");
-
-    let width = image.width;
-    let height = image.height;
-    const maxSize = 900;
-
-    if (width > maxSize || height > maxSize) {
-      const ratio = Math.min(maxSize / width, maxSize / height);
-      width = Math.round(width * ratio);
-      height = Math.round(height * ratio);
-    }
-
-    canvas.width = width;
-    canvas.height = height;
-
-    const context = canvas.getContext("2d");
-    context.drawImage(image, 0, 0, width, height);
-
-    let quality = 0.65;
-    let result = canvas.toDataURL("image/jpeg", quality);
-
-    while (result.length > 650000 && quality > 0.25) {
-      quality -= 0.1;
-      result = canvas.toDataURL("image/jpeg", quality);
-    }
-
-    if (result.length > 650000) {
-      throw new Error("حجم عکس هنوز زیاد است. عکس کوچک‌تری انتخاب کن.");
-    }
-
-    return result;
-
-  } finally {
-    URL.revokeObjectURL(url);
-  }
-}
-
-// ورود ادمین
-$("loginBtn").addEventListener("click", async () => {
-  const email = $("email").value.trim();
-  const password = $("password").value;
-
-  try {
-    const result = await signInWithEmailAndPassword(
-      auth,
-      email,
-      password
-    );
-
-    if (result.user.uid !== ADMIN_UID) {
-      await signOut(auth);
-      $("loginMessage").textContent = "دسترسی غیرمجاز!";
-      return;
-    }
-
-    showDashboard();
-    await loadProducts();
-
-  } catch (error) {
-    $("loginMessage").textContent = "ایمیل یا رمز عبور اشتباه است.";
-  }
+$("loginBtn").addEventListener("click",async()=>{
+  msg("loginMessage","در حال ورود...");
+  try{
+    const r=await signInWithEmailAndPassword(auth,$("email").value.trim(),$("password").value);
+    if(r.user.uid!==ADMIN_UID){await signOut(auth);msg("loginMessage","این حساب دسترسی مدیریت ندارد.");}
+  }catch(e){msg("loginMessage","ورود ناموفق بود؛ ایمیل و رمز را بررسی کن.");}
+});
+$("logout").addEventListener("click",()=>signOut(auth));
+onAuthStateChanged(auth,async user=>{
+  if(user?.uid===ADMIN_UID){showDashboard();await refreshDashboard();await loadProducts();}
+  else showLogin();
 });
 
-// خروج
-$("logout").addEventListener("click", async () => {
-  await signOut(auth);
-  showLogin();
-});
-
-// ثبت محصول
-$("saveProduct").addEventListener("click", async () => {
-  const name = $("name").value.trim();
-  const description = $("description").value.trim();
-  const price = Number($("price").value);
-  const salePrice = Number($("discount").value || price);
-  const stock = Number($("stock").value);
-  const category = $("category").value;
-  const photoFile = $("photo").files[0];
-
-  const message = $("saveMessage");
-  const button = $("saveProduct");
-
-  if (!name || !price || price <= 0) {
-    message.textContent = "نام و قیمت معتبر وارد کن.";
-    return;
-  }
-
-  if (salePrice <= 0 || salePrice > price) {
-    message.textContent = "قیمت فروش باید معتبر و کمتر یا مساوی قیمت اصلی باشد.";
-    return;
-  }
-
-  if (!Number.isInteger(stock) || stock < 0) {
-    message.textContent = "موجودی معتبر وارد کن.";
-    return;
-  }
-
-  if (!photoFile) {
-    message.textContent = "لطفاً عکس محصول را انتخاب کن.";
-    return;
-  }
-
-  button.disabled = true;
-  message.textContent = "در حال آماده‌سازی عکس و ثبت محصول...";
-
-  try {
-    const imageData = await compressImage(photoFile);
-
-    await addDoc(collection(db, "products"), {
-      name,
-      description,
-      price,
-      discount: price - salePrice,
-      finalPrice: salePrice,
-      stock,
-      category,
-      imageData,
-      createdAt: serverTimestamp()
-    });
-
-    message.textContent = "محصول با موفقیت ثبت شد.";
-
-    $("name").value = "";
-    $("description").value = "";
-    $("price").value = "";
-    $("discount").value = "";
-    $("stock").value = "";
-    $("photo").value = "";
-
-    await loadProducts();
-
-  } catch (error) {
-    message.textContent = error.message || "خطا در ثبت محصول.";
-  } finally {
-    button.disabled = false;
-  }
-});
-
-// جلوگیری از نمایش کد HTML واردشده در نام محصول
-function escapeHTML(value) {
-  return String(value ?? "").replace(/[&<>"']/g, char => ({
-    "&": "&amp;",
-    "<": "&lt;",
-    ">": "&gt;",
-    '"': "&quot;",
-    "'": "&#039;"
-  })[char]);
+async function refreshDashboard(){
+  try{
+    const [p,o,c]=await Promise.all(["products","orders","customers"].map(n=>getDocs(collection(db,n))));
+    $("productCount").textContent=p.size.toLocaleString("fa-IR");
+    $("orderCount").textContent=o.size.toLocaleString("fa-IR");
+    $("customerCount").textContent=c.size.toLocaleString("fa-IR");
+    let total=0;o.forEach(d=>{const x=d.data();if(["paid","completed","delivered"].includes(x.paymentStatus)||x.paid===true) total+=Number(x.total??x.totalAmount??x.amount??0);});
+    $("salesTotal").textContent=money(total);
+  }catch(e){console.error(e);}
 }
 
-// نمایش محصولات
-async function loadProducts() {
-  const list = $("productsList");
-  list.innerHTML = "در حال بارگذاری...";
-
-  try {
-    const snapshot = await getDocs(collection(db, "products"));
-
-    $("productCount").textContent = snapshot.size;
-
-    if (snapshot.empty) {
-      list.innerHTML = "هنوز محصولی ثبت نشده است.";
-      return;
-    }
-
-    list.innerHTML = "";
-
-    snapshot.forEach(productDoc => {
-      const product = productDoc.data();
-      const id = productDoc.id;
-
-      const item = document.createElement("div");
-      item.style.cssText =
-        "background:#f5f0e7;padding:12px;margin:10px 0;border-radius:12px;";
-
-      item.innerHTML = `
-        ${product.imageData
-          ? `<img src="${product.imageData}" alt=""
-              style="width:100px;height:100px;object-fit:cover;border-radius:10px;">`
-          : ""}
-        <h3>${escapeHTML(product.name)}</h3>
-        <p>قیمت: ${Number(product.finalPrice ?? product.price).toLocaleString("fa-IR")}</p>
-        <p>موجودی: ${Number(product.stock || 0).toLocaleString("fa-IR")}</p>
-        <button data-delete="${escapeHTML(id)}"
-          style="background:#8b3434;color:white;padding:8px 14px;border:0;border-radius:8px;">
-          حذف محصول
-        </button>
-      `;
-
-      list.appendChild(item);
-    });
-
-    list.querySelectorAll("[data-delete]").forEach(button => {
-      button.addEventListener("click", async () => {
-        if (!confirm("این محصول حذف شود؟")) return;
-
-        try {
-          await deleteDoc(doc(db, "products", button.dataset.delete));
-          await loadProducts();
-        } catch (error) {
-          alert("حذف محصول انجام نشد.");
-        }
-      });
-    });
-
-  } catch (error) {
-    list.textContent = "خطا در دریافت محصولات.";
-  }
+function resetProductForm(){
+  ["editProductId","name","description","price","discount","stock","photo"].forEach(id=>$(id).value="");
+  $("productFormTitle").textContent="ثبت محصول جدید";$("saveProduct").textContent="ذخیره محصول";
+  $("cancelEdit").classList.add("hidden");
 }
+$("cancelEdit").addEventListener("click",resetProductForm);
+$("saveProduct").addEventListener("click",async()=>{
+  const id=$("editProductId").value, name=$("name").value.trim(), description=$("description").value.trim();
+  const price=Number($("price").value), sale=Number($("discount").value||price), stock=Number($("stock").value), category=$("category").value, file=$("photo").files[0];
+  if(!name||!Number.isFinite(price)||price<=0||!Number.isInteger(stock)||stock<0||sale<=0||sale>price){msg("saveMessage","نام، قیمت، قیمت فروش و موجودی را درست وارد کن.");return;}
+  const btn=$("saveProduct");btn.disabled=true;msg("saveMessage","در حال ذخیره...");
+  try{
+    const data={name,description,price,discount:price-sale,finalPrice:sale,stock,category,updatedAt:serverTimestamp()};
+    if(file)data.imageData=await compressImage(file);
+    if(id) await updateDoc(doc(db,"products",id),data);
+    else {if(!file)throw new Error("برای محصول جدید عکس انتخاب کن.");data.imageData=await compressImage(file);data.createdAt=serverTimestamp();await addDoc(collection(db,"products"),data);}
+    msg("saveMessage",id?"محصول ویرایش شد.":"محصول ثبت شد.");resetProductForm();await loadProducts();await refreshDashboard();
+  }catch(e){msg("saveMessage",e.message||"ذخیره انجام نشد.");}
+  finally{btn.disabled=false;}
+});
 
-showLogin();
+async function loadProducts(){
+  const el=$("productsList");el.textContent="در حال بارگذاری...";
+  try{
+    const snap=await getDocs(collection(db,"products"));productCache=snap.docs.map(d=>({id:d.id,...d.data()}));
+    $("productCount").textContent=productCache.length.toLocaleString("fa-IR");
+    renderProducts();
+  }catch(e){el.textContent="دریافت محصولات ناموفق بود؛ دسترسی Firestore را بررسی کن.";}
+}
+function renderProducts(){
+  const q=$("productSearch").value.trim().toLowerCase(), list=productCache.filter(p=>String(p.name||"").toLowerCase().includes(q));
+  $("productsList").innerHTML=list.length?list.map(p=>`<div class="item row">${p.imageData?`<img src="${p.imageData}" alt="">`:""}<div><b>${esc(p.name)}</b><div class="muted">${money(p.finalPrice??p.price)} | موجودی: ${Number(p.stock||0).toLocaleString("fa-IR")}</div></div><button data-edit="${esc(p.id)}" class="secondary">ویرایش</button><button data-del="${esc(p.id)}" class="danger">حذف</button></div>`).join(""):"محصولی پیدا نشد.";
+  $("productsList").querySelectorAll("[data-edit]").forEach(b=>b.onclick=()=>{
+    const p=productCache.find(x=>x.id===b.dataset.edit);if(!p)return;
+    $("editProductId").value=p.id;$("name").value=p.name||"";$("description").value=p.description||"";$("price").value=p.price||"";$("discount").value=p.finalPrice&&p.finalPrice!==p.price?p.finalPrice:"";$("stock").value=p.stock??0;$("category").value=p.category||"accessory";
+    $("productFormTitle").textContent="ویرایش محصول";$("saveProduct").textContent="ذخیره تغییرات";$("cancelEdit").classList.remove("hidden");window.scrollTo({top:0,behavior:"smooth"});
+  });
+  $("productsList").querySelectorAll("[data-del]").forEach(b=>b.onclick=async()=>{if(!confirm("محصول حذف شود؟"))return;try{await deleteDoc(doc(db,"products",b.dataset.del));await loadProducts();await refreshDashboard();}catch(e){alert("حذف انجام نشد.");}});
+}
+$("productSearch").addEventListener("input",renderProducts);
+
+async function loadOrders(){
+  const el=$("ordersList");el.textContent="در حال دریافت سفارش‌ها...";
+  try{const s=await getDocs(collection(db,"orders"));orderCache=s.docs.map(d=>({id:d.id,...d.data()}));$("orderCount").textContent=orderCache.length.toLocaleString("fa-IR");renderOrders();}
+  catch(e){el.textContent="سفارش‌ها دریافت نشدند. ممکن است مجموعه orders هنوز ساخته نشده یا قوانین دسترسی تنظیم نباشد.";}
+}
+function renderOrders(){
+  const q=($("orderSearch").value||"").toLowerCase();
+  const arr=orderCache.filter(o=>JSON.stringify([o.orderNumber,o.customerName,o.name,o.status]).toLowerCase().includes(q));
+  $("ordersList").innerHTML=arr.length?arr.map(o=>`<div class="item"><b>${esc(o.orderNumber||o.id)}</b> <span class="tag">${esc(o.status||"در انتظار بررسی")}</span><p class="muted">مشتری: ${esc(o.customerName||o.name||"—")} | مبلغ: ${money(o.total??o.totalAmount??o.amount)} | نوع: ${esc(o.paymentType||"—")}</p><p class="muted">تاریخ: ${o.createdAt?.toDate?o.createdAt.toDate().toLocaleString("fa-IR"):"—"}</p><div class="row"><select data-status="${esc(o.id)}"><option value="pending">در انتظار</option><option value="processing">در حال آماده‌سازی</option><option value="shipped">ارسال‌شده</option><option value="delivered">تحویل‌شده</option><option value="cancelled">لغوشده</option></select><input data-track="${esc(o.id)}" placeholder="کد رهگیری" value="${esc(o.trackingCode||"")}"><button data-saveorder="${esc(o.id)}">ذخیره</button></div><p class="muted">نشانی: ${esc(o.address||o.fullAddress||"—")}</p></div>`).join(""):"سفارشی ثبت نشده است.";
+  arr.forEach(o=>{const s=$("ordersList").querySelector(`[data-status="${CSS.escape(o.id)}"]`);if(s)s.value=o.status||"pending";});
+  $("ordersList").querySelectorAll("[data-saveorder]").forEach(b=>b.onclick=async()=>{const id=b.dataset.saveorder,status=$("ordersList").querySelector(`[data-status="${CSS.escape(id)}"]`).value,trackingCode=$("ordersList").querySelector(`[data-track="${CSS.escape(id)}"]`).value.trim();try{await updateDoc(doc(db,"orders",id),{status,trackingCode,updatedAt:serverTimestamp()});await loadOrders();}catch(e){alert("به‌روزرسانی سفارش انجام نشد.");}});
+}
+$("orderSearch").addEventListener("input",renderOrders);
+
+async function loadCustomers(){
+  const el=$("customersList");el.textContent="در حال بارگذاری...";
+  try{const s=await getDocs(collection(db,"customers"));el.innerHTML=s.empty?"هنوز مشتری ثبت نشده است.":s.docs.map(d=>{const x=d.data();return `<div class="item"><b>${esc(x.name||x.fullName||"مشتری")}</b><p class="muted">تاریخ عضویت: ${x.createdAt?.toDate?x.createdAt.toDate().toLocaleDateString("fa-IR"):"—"}</p></div>`;}).join("");}
+  catch(e){el.textContent="اطلاعات مشتریان در دسترس نیست.";}
+}
+async function loadGeneric(col,target){
+  const el=$(target);el.textContent="در حال بارگذاری...";
+  try{const s=await getDocs(collection(db,col));el.innerHTML=s.empty?"موردی ثبت نشده است.":s.docs.map(d=>{const x=d.data();return `<div class="item"><b>${esc(x.code||x.title||x.name||x.key||d.id)}</b><p class="muted">${esc(x.description||x.value||x.content||"")}</p><button class="danger" data-gdel="${esc(col)}|${esc(d.id)}">حذف</button></div>`;}).join("");el.querySelectorAll("[data-gdel]").forEach(b=>b.onclick=async()=>{const [c,id]=b.dataset.gdel.split("|");if(confirm("حذف شود؟")){await deleteDoc(doc(db,c,id));loadGeneric(c,target);}});}
+  catch(e){el.textContent="بارگذاری انجام نشد؛ قوانین Firestore را بررسی کن.";}
+}
+$("addCoupon").onclick=async()=>{
+  const code=$("couponCode").value.trim().toUpperCase(),value=Number($("couponValue").value);
+  if(!code||value<=0){alert("کد و مقدار تخفیف را وارد کن.");return;}
+  try{await addDoc(collection(db,"coupons"),{code,type:$("couponType").value,value,minPurchase:Number($("couponMin").value||0),usageLimit:Number($("couponLimit").value||0),endDate:$("couponEnd").value,active:true,usedCount:0,createdAt:serverTimestamp()});$("couponCode").value="";await loadGeneric("coupons","couponsList");}
+  catch(e){alert("ثبت کد ناموفق بود.");}
+};
+$("addBanner").onclick=async()=>{
+  try{const title=$("bannerTitle").value.trim();if(!title)throw new Error("عنوان بنر را وارد کن.");const imageData=await compressImage($("bannerImage").files[0]);await addDoc(collection(db,"banners"),{title,description:$("bannerDescription").value,link:$("bannerLink").value,imageData,active:true,createdAt:serverTimestamp()});await loadGeneric("banners","bannersList");alert("بنر ثبت شد.");}
+  catch(e){alert(e.message||"ثبت بنر ناموفق بود.");}
+};
+$("savePage").onclick=async()=>{
+  try{await setDoc(doc(db,"pages",$("pageKey").value),{key:$("pageKey").value,content:$("pageContent").value,updatedAt:serverTimestamp()},{merge:true});msg("pageMessage","محتوا ذخیره شد.");}
+  catch(e){msg("pageMessage","ذخیره محتوا انجام نشد.");}
+};
+async function loadReviews(){
+  const el=$("reviewsList");try{const s=await getDocs(collection(db,"reviews"));el.innerHTML=s.empty?"نظری ثبت نشده است.":s.docs.map(d=>{const x=d.data();return `<div class="item"><b>${esc(x.productName||"محصول")}</b><p>${esc(x.text||x.comment||"")}</p><span class="tag">${esc(x.status||"در انتظار تأیید")}</span><button data-review="${esc(d.id)}|approved">تأیید</button><button class="danger" data-review="${esc(d.id)}|rejected">رد</button></div>`;}).join("");el.querySelectorAll("[data-review]").forEach(b=>b.onclick=async()=>{const [id,status]=b.dataset.review.split("|");await updateDoc(doc(db,"reviews",id),{status,moderatedAt:serverTimestamp()});loadReviews();});}catch(e){el.textContent="دریافت نظرات ناموفق بود.";}
+}
+async function loadSupport(){
+  const el=$("supportList");try{const s=await getDocs(collection(db,"supportTickets"));el.innerHTML=s.empty?"درخواستی ثبت نشده است.":s.docs.map(d=>{const x=d.data();return `<div class="item"><b>${esc(x.subject||x.title||"درخواست پشتیبانی")}</b><p>${esc(x.message||x.description||"")}</p><span class="tag">${esc(x.status||"جدید")}</span><button data-ticket="${esc(d.id)}">بستن درخواست</button></div>`;}).join("");el.querySelectorAll("[data-ticket]").forEach(b=>b.onclick=async()=>{await updateDoc(doc(db,"supportTickets",b.dataset.ticket),{status:"closed",closedAt:serverTimestamp()});loadSupport();});}catch(e){el.textContent="دریافت درخواست‌ها ناموفق بود.";}
+}
+$("addLoyalty").onclick=async()=>{
+  const title=$("loyaltyTitle").value.trim();if(!title){alert("عنوان کمپین را وارد کن.");return;}
+  try{await addDoc(collection(db,"loyalty"),{title,description:$("loyaltyDescription").value,active:true,createdAt:serverTimestamp()});await loadGeneric("loyalty","loyaltyList");$("loyaltyTitle").value="";$("loyaltyDescription").value="";}
+  catch(e){alert("ثبت کمپین ناموفق بود.");}
+};
+
+function makeReport(){
+  const from=$("reportFrom").value?new Date($("reportFrom").value+"T00:00:00"):null;
+  const to=$("reportTo").value?new Date($("reportTo").value+"T23:59:59"):null;
+  getDocs(collection(db,"orders")).then(s=>{
+    reportCache=s.docs.map(d=>({id:d.id,...d.data()})).filter(o=>{
+      const date=o.createdAt?.toDate?o.createdAt.toDate():null;
+      return (!from||!date||date>=from)&&(!to||!date||date<=to);
+    });
+    const paid=reportCache.filter(o=>o.paid===true||["paid","completed","delivered"].includes(o.paymentStatus));
+    const total=paid.reduce((n,o)=>n+Number(o.total??o.totalAmount??o.amount??0),0);
+    $("reportResult").textContent=`تعداد سفارش‌ها: ${reportCache.length} | سفارش‌های پرداخت‌شده: ${paid.length} | مجموع فروش ثبت‌شده: ${money(total)}. سود تقریبی تا زمان ثبت بهای تمام‌شده قابل محاسبه نیست.`;
+  }).catch(()=>msg("reportResult","گزارش در دسترس نیست؛ دسترسی orders را بررسی کن."));
+}
+$("makeReport").onclick=makeReport;
+$("exportReport").onclick=()=>{
+  const rows=[["شماره سفارش","نام مشتری","مبلغ","وضعیت","تاریخ"]];
+  reportCache.forEach(o=>rows.push([o.orderNumber||o.id,o.customerName||o.name||"",o.total??o.totalAmount??o.amount??"",o.status||"",o.createdAt?.toDate?o.createdAt.toDate().toISOString():""]));
+  const csv="\uFEFF"+rows.map(r=>r.map(v=>'"'+String(v??"").replace(/"/g,'""')+'"').join(",")).join("\n");
+  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));a.download="elora-orders-report.csv";a.click();URL.revokeObjectURL(a.href);
+};
+
+$("downloadBackup").onclick=async()=>{
+  msg("backupMessage","در حال تهیه نسخه پشتیبان...");
+  try{const backup={app:"ELORA",createdAt:new Date().toISOString(),data:{}};
+    for(const c of collections){const s=await getDocs(collection(db,c));backup.data[c]=s.docs.map(d=>({id:d.id,...d.data()}));}
+    const blob=new Blob([JSON.stringify(backup,null,2)],{type:"application/json"}),a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="ELORA-backup-"+new Date().toISOString().slice(0,10)+".json";a.click();URL.revokeObjectURL(a.href);msg("backupMessage","نسخه پشتیبان آماده شد.");
+  }catch(e){msg("backupMessage","پشتیبان‌گیری ناموفق بود؛ دسترسی همه مجموعه‌ها لازم است.");}
+};
+$("restoreBackup").onclick=async()=>{
+  const file=$("restoreFile").files[0];if(!file){msg("backupMessage","ابتدا فایل پشتیبان را انتخاب کن.");return;}
+  if(!confirm("بازیابی، اسناد هم‌شناسه را جایگزین می‌کند. ادامه می‌دهی؟"))return;
+  try{const data=JSON.parse(await file.text());if(data.app!=="ELORA"||!data.data)throw new Error("فایل پشتیبان معتبر نیست.");
+    for(const c of collections){for(const item of (data.data[c]||[])){const {id,...fields}=item;if(id)await setDoc(doc(db,c,id),fields,{merge:true});}}
+    msg("backupMessage","بازیابی انجام شد. صفحه را تازه‌سازی کن.");
+  }catch(e){msg("backupMessage",e.message||"بازیابی ناموفق بود.");}
+};
