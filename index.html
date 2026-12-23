@@ -133,6 +133,19 @@ footer p{font-size:11px;color:#c5c5b9;line-height:2.2;max-width:360px}
 .collection-cards{width:86%;max-width:1250px;margin:-20px auto 0;display:grid;grid-template-columns:repeat(3,1fr);gap:16px;position:relative;z-index:2}.collection-card{padding:24px;background:rgba(255,254,250,.8);border:1px solid var(--line);text-decoration:none;transition:transform .3s,border-color .3s}.collection-card:hover{transform:translateY(-5px);border-color:#c5c6b6}.collection-card small{display:block;color:var(--olive);font-size:10px;letter-spacing:2px;direction:ltr}.collection-card strong{display:block;margin-top:8px;font-size:15px;font-weight:600}.collection-card span{display:block;margin-top:5px;color:var(--muted);font-size:11px}
 @media(max-width:760px){.collection-experience{min-height:1200px;margin:65px auto 75px}.collection-sticky{top:68px;min-height:calc(100vh - 68px);width:90%;grid-template-columns:1fr;grid-template-rows:auto minmax(260px,1fr) auto;gap:0;padding:32px 0 25px;text-align:center}.collection-copy h2{font-size:26px;margin-bottom:8px}.collection-copy p{margin:0 auto;font-size:11px;max-width:310px}.collection-copy .primary{margin-top:10px;padding:11px 18px}.collection-art{min-height:300px;grid-row:2}.necklace-motion{width:min(78vw,300px)}.collection-glow{width:75vw}.collection-side{align-self:start;padding:0}.collection-side strong{font-size:27px}.collection-side span{font-size:9px}.collection-progress{margin:12px auto 0}.collection-cards{width:90%;grid-template-columns:1fr;gap:9px;margin-top:5px}.collection-card{padding:15px 18px;text-align:right}.collection-card strong{font-size:13px}}
 @media(prefers-reduced-motion:reduce){.necklace-motion,.collection-card{transition:none!important}.collection-experience{min-height:auto}.collection-sticky{position:relative;top:auto}}
+
+@keyframes eloraPageIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+@keyframes eloraFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-13px)}}
+@keyframes eloraShimmer{0%{background-position:180% 0}100%{background-position:-180% 0}}
+body{animation:eloraPageIn .7s cubic-bezier(.2,.7,.2,1) both}
+.hero{background-size:200% 200%;animation:eloraShimmer 14s ease-in-out infinite alternate}
+.hero-mark{animation:eloraFloat 7s ease-in-out infinite}
+.category,.collection-card,.empty article,.trust-item,.installment{transition:transform .4s cubic-bezier(.2,.7,.2,1),box-shadow .4s,border-color .3s}
+.primary,.icon-btn,.product-tools button{transition:transform .25s,box-shadow .25s,background .25s}
+.primary:hover,.icon-btn:hover{transform:translateY(-3px);box-shadow:0 10px 24px rgba(45,48,36,.12)}
+.reveal-ready{opacity:0;transform:translateY(22px);transition:opacity .7s ease,transform .7s cubic-bezier(.2,.7,.2,1)}
+.reveal-ready.is-visible{opacity:1;transform:translateY(0)}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important;transition-duration:.01ms!important}.reveal-ready{opacity:1;transform:none}}
 </style>
 </head>
 <body>
@@ -209,6 +222,7 @@ footer p{font-size:11px;color:#c5c5b9;line-height:2.2;max-width:360px}
  <div class="copyright">تمام حقوق این فروشگاه محفوظ است · ELORA_SHOP</div>
 </footer>
 <script>
+(()=>{const nodes=document.querySelectorAll('.section,.trust,.collection-experience,.installment,.category,.collection-card,footer');nodes.forEach(n=>n.classList.add('reveal-ready'));if('IntersectionObserver' in window){const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('is-visible');io.unobserve(e.target)}}),{threshold:.08});nodes.forEach(n=>io.observe(n))}else nodes.forEach(n=>n.classList.add('is-visible'))})();
 document.getElementById('menuToggle')?.addEventListener('click',()=>document.getElementById('mainNav').classList.toggle('open'));
 document.querySelectorAll('#mainNav a').forEach(a=>a.addEventListener('click',()=>document.getElementById('mainNav').classList.remove('open')));
 </script>
