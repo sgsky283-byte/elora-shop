@@ -1,4 +1,5 @@
-import {db,auth} from "./firebase-config.js";\nimport {onAuthStateChanged} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
+import {db,auth} from "./firebase-config.js";
+import {onAuthStateChanged} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
 import {collection,getDocs,addDoc,doc,getDoc,query,where,writeBatch} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
 const $=id=>document.getElementById(id);const toman=n=>Number(n||0).toLocaleString("fa-IR")+" تومان";
 let products=[],cart=JSON.parse(localStorage.getItem("elora-cart")||"[]"),coupon=null,discount=0,storeSettings={shippingFee:0,freeShippingThreshold:0,cardNumber:"5022291602874214",cardHolder:"اشرف دهقان"};
