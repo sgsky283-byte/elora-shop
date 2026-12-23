@@ -125,3 +125,17 @@ footer .brand small{color:#b8c3b8}
 @media(prefers-reduced-motion:reduce){
  *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
 }
+
+/* ELORA refinement pack */
+.announcement{display:flex;justify-content:center;gap:24px;flex-wrap:wrap;font-size:11px}
+.search-control{display:flex;min-width:250px;flex:1;gap:7px}.search-control input{flex:1;min-width:0}.search-control button{border:1px solid var(--deep);background:var(--deep);color:#fff;padding:0 16px;white-space:nowrap;font-size:11px}
+.nav-drawer-backdrop{position:fixed;inset:0;background:#1119;z-index:48;opacity:0;visibility:hidden;transition:.3s}.nav-drawer-backdrop.open{opacity:1;visibility:visible}
+.nav-drawer{position:fixed;z-index:49;top:0;bottom:0;left:0;width:min(340px,88vw);padding:24px;background:#fbfaf6;box-shadow:20px 0 60px #172b2520;transform:translateX(-105%);transition:transform .38s cubic-bezier(.2,.8,.2,1);display:flex;flex-direction:column;gap:0;overflow:auto}.nav-drawer.open{transform:translateX(0)}
+.nav-drawer .drawer-head{display:flex;align-items:center;justify-content:space-between;padding-bottom:18px;margin-bottom:8px;border-bottom:1px solid var(--line);color:var(--deep);letter-spacing:2px}
+.nav-drawer>a{display:flex;justify-content:space-between;align-items:center;padding:16px 4px;border-bottom:1px solid var(--line);font-size:13px;color:var(--deep);transition:padding .2s,color .2s}.nav-drawer>a:hover{padding-right:12px;color:var(--green)}.nav-drawer>a span{color:var(--gold)}
+.menu-toggle{font-size:12px!important;border:1px solid var(--line)!important;padding:9px 13px!important;letter-spacing:.5px}
+.hero-orbit{animation-duration:17s}.orbit-two{animation-duration:22s}.hero-card{animation:elora-float 4.8s ease-in-out infinite,elora-tilt 9s ease-in-out infinite}.floating-tag{animation-duration:3.6s}.hero-sculpture:before{animation:elora-pulse 4s ease-in-out infinite}.hero-sculpture:after{animation:elora-pulse 3s ease-in-out infinite reverse}
+.product-card{content-visibility:auto;contain-intrinsic-size:320px}.loading-card{position:relative;overflow:hidden;border:1px solid #e4e6dc}.loading-card:after{content:"";position:absolute;inset:0;transform:translateX(-100%);background:linear-gradient(90deg,transparent,#ffffff88,transparent);animation:elora-shimmer 1.4s infinite}
+.detail-media-switch{display:flex;gap:8px;justify-content:center;margin-top:12px}.detail-media-switch button{border:1px solid var(--line);background:#fff;padding:10px 18px;color:var(--deep);font-size:11px}.detail-media-switch button.active{background:var(--deep);color:white;border-color:var(--deep)}
+@keyframes elora-tilt{0%,100%{transform:rotateY(-12deg) rotateX(4deg)}50%{transform:rotateY(10deg) rotateX(-2deg)}}@keyframes elora-pulse{0%,100%{scale:1;opacity:.65}50%{scale:1.13;opacity:1}}@keyframes elora-shimmer{to{transform:translateX(100%)}}
+@media(max-width:650px){.announcement{gap:4px;flex-direction:column;font-size:9px;padding:8px}.search-control{min-width:100%;width:100%}.search-control input{min-width:0!important}.filters input{min-width:0}.menu-toggle{display:block}}
