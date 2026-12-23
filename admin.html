@@ -1,93 +1,31 @@
-
-<!DOCTYPE html>
+<!doctype html>
 <html lang="fa" dir="rtl">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ELORA | پنل مدیریت</title>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ELORA | مدیریت</title>
 <style>
-*{box-sizing:border-box}
-body{margin:0;background:#f5f1e8;color:#292b24;font-family:Tahoma,sans-serif}
-header{background:#fffdf8;padding:22px 6%;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #e8e3d8}
-.logo{font-size:27px;font-weight:bold;letter-spacing:4px;color:#596344}
-main{max-width:1000px;margin:35px auto;padding:0 18px}
-.card{background:#fffdf8;padding:24px;border-radius:12px;margin-bottom:20px;box-shadow:0 4px 20px #292b240a}
-h2{font-size:21px}
-input,textarea,select{width:100%;padding:13px;margin:8px 0;border:1px solid #ded9ce;border-radius:7px;background:white;font:inherit}
-button{background:#737b54;color:white;border:0;padding:13px 22px;border-radius:7px;cursor:pointer;font:inherit}
-button.secondary{background:#e8e3d7;color:#292b24}
-.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
-.hidden{display:none}
-.stat{background:#e8e9df;padding:20px;border-radius:9px}
-.stat strong{display:block;font-size:25px;margin-top:8px}
-.product{border-bottom:1px solid #eee;padding:15px 0}
-.product img{width:85px;height:85px;object-fit:cover;border-radius:8px}
-@media(max-width:600px){.grid{grid-template-columns:1fr}}
-</style>
-</head>
+*{box-sizing:border-box}body{margin:0;background:#f4f1e9;color:#292b24;font-family:Tahoma,sans-serif}header{background:#fffdf8;padding:17px 5%;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #e5e0d5;position:sticky;top:0;z-index:2}.logo{font-size:25px;letter-spacing:4px;color:#596344;font-weight:bold}main{max-width:1150px;margin:25px auto;padding:0 15px}.card{background:#fffdf8;padding:20px;border-radius:13px;margin:0 0 16px;box-shadow:0 4px 18px #292b240a}h2{font-size:19px;margin:0 0 16px}h3{font-size:16px}input,textarea,select{width:100%;padding:12px;margin:7px 0;border:1px solid #ddd7ca;border-radius:8px;font:inherit;background:white}textarea{min-height:80px}button{border:0;border-radius:8px;padding:11px 16px;background:#737b54;color:white;font:inherit;cursor:pointer;margin:4px}button:disabled{opacity:.5}.secondary{background:#e8e4da;color:#333}.danger{background:#8c4545}.nav{display:flex;gap:7px;overflow:auto;padding:3px 0 13px}.nav button{white-space:nowrap}.nav button.active{background:#34392b}.hidden{display:none!important}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}.stat{background:#eceee5;padding:16px;border-radius:10px}.stat b{display:block;font-size:23px;margin-top:8px}.item{border-bottom:1px solid #eee8dd;padding:12px 0}.item img{width:75px;height:75px;object-fit:cover;border-radius:8px}.muted{color:#777;font-size:13px}.notice{padding:10px;background:#f1eee5;border-radius:8px;margin:10px 0}.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.row>*{flex:1}.row button{flex:0 0 auto}.panel{display:none}.panel.active{display:block}.tag{font-size:12px;background:#eceee5;padding:5px 8px;border-radius:20px}@media(max-width:650px){.grid,.stats{grid-template-columns:1fr 1fr}header{padding:14px}.card{padding:15px}}
+</style></head>
 <body>
-
-<header>
-<div class="logo">ELORA</div>
-<span>مدیریت فروشگاه</span>
-</header>
-
+<header><div class="logo">ELORA</div><div class="row" style="flex:0 1 auto"><span>پنل مدیریت فروشگاه</span><button id="logout" class="secondary">خروج</button></div></header>
 <main>
-
-<section class="card" id="login">
-<h2>ورود مدیر</h2>
-<input id="email" type="email" placeholder="ایمیل مدیر">
-<input id="password" type="password" placeholder="رمز عبور">
-<button id="loginBtn">ورود به پنل</button>
-<p id="loginMessage"></p>
-</section>
-
+<section class="card" id="login"><h2>ورود مدیر</h2><input id="email" type="email" placeholder="ایمیل مدیر"><input id="password" type="password" placeholder="رمز عبور"><button id="loginBtn">ورود به پنل</button><p id="loginMessage" class="muted"></p></section>
 <section id="dashboard" class="hidden">
-
-<div class="card">
-<h2>خوش آمدی به مدیریت ELORA</h2>
-<div class="grid">
-<div class="stat">محصولات ثبت‌شده<strong id="productCount">۰</strong></div>
-<div class="stat">مدیریت فروشگاه<strong>فعال</strong></div>
-</div>
-</div>
-
-<div class="card">
-<h2>افزودن محصول جدید</h2>
-<input id="name" placeholder="نام محصول">
-<textarea id="description" placeholder="توضیحات محصول"></textarea>
-<div class="grid">
-<input id="price" type="number" placeholder="قیمت اصلی (تومان)">
-<input id="discount" type="number" placeholder="قیمت با تخفیف (تومان)">
-<input id="stock" type="number" placeholder="تعداد موجودی">
-<select id="category">
-<option value="necklace">گردنبند</option>
-<option value="earring">گوشواره</option>
-<option value="accessory">اکسسوری خاص</option>
-</select>
-</div>
-<label>عکس محصول</label>
-<input id="photo" type="file" accept="image/*">
-<p id="saveMessage"></p>
-<button id="saveProduct">ثبت محصول</button>
-</div>
-
-<div class="card">
-<h2>محصولات فروشگاه</h2>
-<div id="productsList">در حال بارگذاری...</div>
-</div>
-
-<div class="card">
-<h2>سفارش‌ها</h2>
-<p>بخش سفارش‌ها در مرحله بعد به پنل متصل می‌شود.</p>
-</div>
-
-<button class="secondary" id="logout">خروج از حساب</button>
-</section>
-</main>
-
-<script type="module" src="./admin.js"></script>
-</body>
-</html>
-
-<!-- ELORA admin workspace -->
+<div class="card"><h2>داشبورد ELORA</h2><div class="stats"><div class="stat">محصولات<b id="productCount">۰</b></div><div class="stat">سفارش‌ها<b id="orderCount">۰</b></div><div class="stat">مشتریان<b id="customerCount">۰</b></div><div class="stat">فروش ثبت‌شده<b id="salesTotal">۰</b></div></div></div>
+<nav class="nav" id="nav">
+<button data-tab="products" class="active">محصولات</button><button data-tab="orders">سفارش‌ها</button><button data-tab="customers">مشتریان</button><button data-tab="coupons">کد تخفیف</button><button data-tab="banners">بنرها</button><button data-tab="pages">صفحات سایت</button><button data-tab="reviews">نظرات</button><button data-tab="support">پشتیبانی</button><button data-tab="reports">گزارش‌ها</button><button data-tab="loyalty">وفاداری</button><button data-tab="settings">تنظیمات و پشتیبان‌گیری</button>
+</nav>
+<section class="panel active" id="panel-products">
+<div class="card"><h2 id="productFormTitle">ثبت محصول جدید</h2><input id="editProductId" type="hidden"><input id="name" placeholder="نام محصول"><textarea id="description" placeholder="توضیحات"></textarea><div class="grid"><input id="price" type="number" placeholder="قیمت اصلی (تومان)"><input id="discount" type="number" placeholder="قیمت فروش با تخفیف (اختیاری)"><input id="stock" type="number" placeholder="موجودی"><select id="category"><option value="necklace">گردنبند</option><option value="earring">گوشواره</option><option value="accessory">اکسسوری خاص</option></select></div><label>عکس محصول</label><input id="photo" type="file" accept="image/*"><p id="saveMessage" class="muted"></p><button id="saveProduct">ذخیره محصول</button><button id="cancelEdit" class="secondary hidden">لغو ویرایش</button></div>
+<div class="card"><h2>فهرست محصولات</h2><input id="productSearch" placeholder="جست‌وجوی محصول"><div id="productsList">در حال بارگذاری...</div></div></section>
+<section class="panel" id="panel-orders"><div class="card"><h2>مدیریت سفارش‌ها</h2><input id="orderSearch" placeholder="جست‌وجو با شماره سفارش یا نام مشتری"><div id="ordersList">در حال بارگذاری...</div></div></section>
+<section class="panel" id="panel-customers"><div class="card"><h2>مشتریان</h2><p class="notice">اطلاعات تماس محرمانه است و شماره تلفن در فهرست نمایش داده نمی‌شود.</p><div id="customersList"></div></div></section>
+<section class="panel" id="panel-coupons"><div class="card"><h2>ساخت کد تخفیف</h2><input id="couponCode" placeholder="کد تخفیف"><div class="grid"><select id="couponType"><option value="percent">درصدی</option><option value="fixed">مبلغ ثابت</option></select><input id="couponValue" type="number" placeholder="مقدار تخفیف"><input id="couponMin" type="number" placeholder="حداقل خرید (تومان)"><input id="couponLimit" type="number" placeholder="سقف تعداد استفاده"></div><label>تاریخ پایان</label><input id="couponEnd" type="date"><button id="addCoupon">ثبت کد</button><div id="couponsList"></div></div></section>
+<section class="panel" id="panel-banners"><div class="card"><h2>بنرهای صفحه اصلی</h2><input id="bannerTitle" placeholder="عنوان بنر"><textarea id="bannerDescription" placeholder="توضیحات"></textarea><input id="bannerLink" placeholder="لینک مقصد"><input id="bannerImage" type="file" accept="image/*"><button id="addBanner">ثبت بنر</button><div id="bannersList"></div></div></section>
+<section class="panel" id="panel-pages"><div class="card"><h2>مدیریت محتوای صفحات</h2><select id="pageKey"><option value="about">درباره ما</option><option value="rules">قوانین خرید</option><option value="shipping">شرایط ارسال</option><option value="contact">اطلاعات تماس</option></select><textarea id="pageContent" placeholder="متن صفحه"></textarea><button id="savePage">ذخیره محتوا</button><p id="pageMessage" class="muted"></p></div></section>
+<section class="panel" id="panel-reviews"><div class="card"><h2>نظرات و امتیازها</h2><div id="reviewsList"></div></div></section>
+<section class="panel" id="panel-support"><div class="card"><h2>درخواست‌های پشتیبانی</h2><div id="supportList"></div></div></section>
+<section class="panel" id="panel-reports"><div class="card"><h2>گزارش‌های فروش</h2><div class="grid"><div><label>از تاریخ</label><input id="reportFrom" type="date"></div><div><label>تا تاریخ</label><input id="reportTo" type="date"></div></div><button id="makeReport">محاسبه گزارش</button><button id="exportReport" class="secondary">خروجی CSV</button><div id="reportResult" class="notice"></div></div></section>
+<section class="panel" id="panel-loyalty"><div class="card"><h2>باشگاه مشتریان</h2><input id="loyaltyTitle" placeholder="عنوان کمپین"><textarea id="loyaltyDescription" placeholder="توضیحات هدیه یا پاداش"></textarea><button id="addLoyalty">ثبت کمپین</button><div id="loyaltyList"></div><p class="muted">ارسال پیامک تا زمان اتصال سرویس پیامکی و ثبت رضایت مشتری فعال نمی‌شود.</p></div></section>
+<section class="panel" id="panel-settings"><div class="card"><h2>درگاه پرداخت و پیامک</h2><p class="notice">جایگاه تنظیمات آماده است؛ تا دریافت اطلاعات رسمی سرویس‌دهنده، هیچ پرداخت یا پیامکی شبیه‌سازی نمی‌شود.</p><input placeholder="شناسه درگاه پرداخت (بعداً)" disabled><input placeholder="کلید سرویس پیامک (بعداً)" disabled></div><div class="card"><h2>پشتیبان‌گیری و بازیابی</h2><p class="muted">فایل پشتیبان شامل داده‌های فروشگاه است. آن را در جای امن نگه دار.</p><button id="downloadBackup">دریافت نسخه پشتیبان</button><input id="restoreFile" type="file" accept="application/json"><button id="restoreBackup" class="danger">بازیابی نسخه پشتیبان</button><p id="backupMessage" class="muted"></p></div></section>
+</section></main><script type="module" src="./admin.js"></script></body></html>
