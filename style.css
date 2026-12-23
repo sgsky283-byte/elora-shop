@@ -12,3 +12,116 @@
 model-viewer{width:100%;height:100%;min-height:320px;background:var(--ivory);--poster-color:transparent}.detail-image model-viewer{display:block;width:100%;height:100%;min-height:420px}
 
 .stock-state{display:block;color:#6b765d;font-size:11px;margin:7px 0}.stock-alert-form{display:grid;gap:10px;margin:16px 0;padding:14px;background:#f5f2e9;border:1px solid #e1d8c4}.stock-alert-form label{display:grid;gap:8px;font-size:12px}.stock-alert-form input{padding:11px;border:1px solid #d8d1c2;background:#fff}
+
+
+/* ELORA 2027 — Signature visual system */
+:root{
+ --ivory:#f4f0e6;--paper:#fbfaf6;--green:#68775b;--deep:#172b25;--gold:#b8a276;
+ --ink:#202b26;--muted:#858b80;--line:#e4e1d7;--silver:#bfc5c1;
+ --emerald:#25483c;--serif:"Estedad",sans-serif;--sans:"Vazirmatn",sans-serif;
+}
+body{background:var(--paper);color:var(--ink);letter-spacing:.02px}
+.announcement{background:linear-gradient(90deg,#172b25,#29483d,#172b25);color:#e9e5d9;letter-spacing:1px;padding:10px}
+.site-header{background:#fbfaf6ed;border-bottom-color:#dcded5;box-shadow:0 8px 30px #172b2508}
+.brand-mark{border-color:var(--silver);color:var(--emerald);background:linear-gradient(145deg,#fff,#eeeee8);box-shadow:inset 0 0 0 3px #ffffff90}
+.brand b{letter-spacing:4px;color:var(--deep)}
+.desktop-nav a{transition:color .25s ease}
+.cart-button{background:var(--deep);border-color:var(--deep);letter-spacing:.3px}
+.cart-button:hover{background:var(--emerald)}
+.hero{
+ min-height:650px;position:relative;isolation:isolate;
+ background:radial-gradient(ellipse at 78% 42%,#dce1d5 0%,#e9e9df 25%,transparent 57%),linear-gradient(115deg,#f7f4ec 0%,#eeede4 52%,#e3e7dc 100%);
+ padding:90px 10%;
+}
+.hero:before{content:"";position:absolute;inset:0;z-index:-1;opacity:.23;background-image:linear-gradient(#87918418 1px,transparent 1px),linear-gradient(90deg,#87918418 1px,transparent 1px);background-size:54px 54px;mask-image:linear-gradient(90deg,transparent,#000 65%)}
+.hero:after{content:"";position:absolute;width:480px;height:480px;border:1px solid #9ba99655;border-radius:50%;right:10%;top:8%;z-index:-1;box-shadow:0 0 0 35px #ffffff18,0 0 0 75px #ffffff10}
+.hero-copy{position:relative;z-index:3;animation:elora-rise .9s both}
+.hero .eyebrow{color:#8b7954;letter-spacing:3px}
+.hero h1{font-weight:700;letter-spacing:-1.5px;text-shadow:0 8px 30px #172b2509}
+.hero h1 em{color:var(--emerald)}
+.hero-copy>p{color:#69736b}
+.primary-btn{background:var(--deep);border-color:var(--deep);box-shadow:0 9px 24px #172b2518;transition:transform .35s cubic-bezier(.2,.8,.2,1),box-shadow .35s,background .25s}
+.primary-btn:hover{background:#315244;box-shadow:0 15px 32px #172b2528;transform:translateY(-4px)}
+.text-link{color:var(--emerald);border-color:#a99a76}
+.hero-art{height:470px;perspective:1100px;animation:elora-fade .9s .12s both}
+.hero-card{
+ width:min(76%,350px);height:390px;padding:30px;
+ border:1px solid #ffffffb8;border-radius:3px;
+ background:linear-gradient(135deg,#f5f4ed 0%,#d9e0d5 42%,#b7c5b8 100%);
+ box-shadow:25px 35px 75px #1b34252c,inset 1px 1px 0 #fff;
+ transform:rotateY(-12deg) rotateX(4deg);
+ animation:elora-float 7s ease-in-out infinite;
+}
+.hero-card:before{content:"";position:absolute;inset:12px;border:1px solid #ffffff90;pointer-events:none}
+.hero-card span{font:10px/1.8 Georgia,serif;letter-spacing:3px;color:#29483d}
+.hero-card small{color:#53665a;letter-spacing:3px}
+.hero-sculpture{
+ position:relative;font-size:0;width:190px;height:190px;margin:auto;
+ display:grid;place-items:center;color:transparent;text-shadow:none;
+}
+.hero-sculpture:before,.hero-sculpture:after{content:"";position:absolute;width:132px;height:132px;border:1px solid #698372;border-radius:50%;transform:rotateX(65deg);box-shadow:0 0 0 13px #ffffff20,0 0 0 27px #ffffff16}
+.hero-sculpture:after{width:90px;height:90px;transform:rotateY(65deg);border-color:#a28f65;box-shadow:0 0 0 18px #ffffff22}
+.hero-orbit{width:430px;height:430px;border-color:#71877966;animation:elora-orbit 28s linear infinite}
+.orbit-two{width:510px;height:315px;border-color:#b5a47a80;animation:elora-orbit 34s linear infinite reverse}
+.floating-tag{background:var(--deep);box-shadow:0 12px 30px #172b2530;letter-spacing:2.5px;animation:elora-float 5s ease-in-out infinite reverse}
+.hero-note{color:#7f887f}
+.trust-strip{background:#fbfaf6;color:#69756a;border-bottom:1px solid #e0e3d9;letter-spacing:.3px}
+.section{position:relative}
+.section-heading h2,.editorial h2,.newsletter h2{letter-spacing:-.5px}
+.category-tile{position:relative;overflow:hidden;background:linear-gradient(145deg,#f0eee5,#e6e9df);border:1px solid #e0e3d9;min-height:175px;transition:transform .4s,box-shadow .4s,border-color .4s}
+.category-tile:after{content:"";position:absolute;width:130px;height:130px;border:1px solid #a9b4a533;border-radius:50%;left:-45px;bottom:-75px;transition:transform .6s}
+.category-tile:hover{border-color:#9caa9c;box-shadow:0 18px 40px #172b2510;transform:translateY(-7px)}
+.category-tile:hover:after{transform:scale(1.45)}
+.category-symbol{color:#75866f;font-size:43px}
+.soft-section{background:linear-gradient(180deg,#f1f1e9,#f8f7f2)}
+.product-card{transition:transform .35s ease}
+.product-card:hover{transform:translateY(-5px)}
+.product-photo{background:linear-gradient(145deg,#e9e9df,#dce3d9);border:1px solid #e4e5dc}
+.product-photo img{transition:transform .8s cubic-bezier(.2,.7,.2,1),filter .8s}
+.product-card:hover .product-photo img{transform:scale(1.065);filter:saturate(1.04)}
+.product-tag{background:#f8f7f0;color:var(--emerald);letter-spacing:.5px}
+.wish-btn{box-shadow:0 4px 14px #172b2510}
+.product-actions button:first-child{background:var(--deep);border-color:var(--deep)}
+.product-actions button:first-child:hover{background:#315244}
+.editorial{background:linear-gradient(115deg,#e5e8df,#dce3d9);overflow:hidden}
+.editorial-art{background:radial-gradient(circle at 50% 45%,#416451,#1b342b 70%);min-height:430px}
+.editorial-art:before,.editorial-art:after{border-color:#d8d4bf55;animation:elora-orbit 38s linear infinite}
+.editorial-art:after{animation-direction:reverse;animation-duration:27s}
+.editorial-ring{font:italic 190px Georgia,serif;color:#e5e6d9;text-shadow:0 15px 35px #071b143d;animation:elora-float 8s ease-in-out infinite}
+.editorial-copy p,.about-section p{color:#68736a}
+.newsletter{background:linear-gradient(110deg,#e9ece3,#f2f0e8);border:1px solid #e2e5dc}
+.newsletter input{background:#fbfaf6}
+.about-section{background:#fbfaf6}
+.about-section h2{color:var(--emerald);letter-spacing:2px}
+footer{background:linear-gradient(110deg,#142820,#203c31);border-top:1px solid #9ba993}
+footer .brand-mark{background:#ffffff0d;color:#e6e6dc;border-color:#aeb9a8}
+footer .brand b{letter-spacing:4px}
+footer .brand small{color:#b8c3b8}
+.footer-links a{transition:color .2s}
+.cart-drawer,.modal{background:#fbfaf6}
+.cart-button,.primary-btn,.category-tile,.product-card,.editorial-art{will-change:transform}
+.campaign-banner{background:#172b25}
+.campaign-banner-inner{background:linear-gradient(110deg,#284b3c,#172b25)}
+.card-payment-info{background:#eef0e8;border-color:#d4dbcf}
+.card-number{color:var(--emerald)}
+:focus-visible{outline:2px solid #8d9d86;outline-offset:3px}
+@keyframes elora-rise{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:translateY(0)}}
+@keyframes elora-fade{from{opacity:0;filter:blur(8px)}to{opacity:1;filter:blur(0)}}
+@keyframes elora-float{0%,100%{translate:0 0}50%{translate:0 -13px}}
+@keyframes elora-orbit{from{transform:rotate(0)}to{transform:rotate(360deg)}}
+@media(max-width:650px){
+ .hero{min-height:unset;padding:55px 7% 28px}
+ .hero:after{width:290px;height:290px;right:12%;top:45%}
+ .hero-art{height:330px;margin-top:25px}
+ .hero-card{height:275px;width:225px;padding:23px}
+ .hero-sculpture{width:150px;height:150px}
+ .hero-sculpture:before{width:105px;height:105px}
+ .hero-sculpture:after{width:70px;height:70px}
+ .hero-orbit{width:310px;height:310px}
+ .orbit-two{width:350px;height:230px}
+ .editorial-art{min-height:290px}
+ .editorial-ring{font-size:145px}
+}
+@media(prefers-reduced-motion:reduce){
+ *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+}
