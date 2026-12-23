@@ -12,6 +12,13 @@ service firebase.storage {
         && request.resource.size < 8 * 1024 * 1024
         && request.resource.contentType.matches('image/.*');
     }
+    match /banners/{uid}/{fileName} {
+      allow read: if true;
+      allow write: if isAdmin()
+        && uid == request.auth.uid
+        && request.resource.size < 8 * 1024 * 1024
+        && request.resource.contentType.matches('image/.*');
+    }
     match /models/{uid}/{fileName} {
       allow read: if true;
       allow write: if isAdmin()
