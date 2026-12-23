@@ -57,13 +57,6 @@ box.hidden=false;box.querySelector("[data-print-order]").onclick=()=>printInvoic
 async function saveOrder(id,trackingOnly=false){const o=orders.find(x=>x.id===id);if(!o)return;const msg=$("order-msg-"+id)||$("status");const tracking=$("tracking-"+id)?.value.trim()??o.trackingCode??"";const status=trackingOnly?(o.status||"pending"):document.querySelector('[data-status-for="'+CSS.escape(id)+'"]')?.value||(o.status||"pending");
 if(!trackingOnly&&o.status==="cancelled"&&status!=="cancelled"){if(msg)msg.textContent="سفارش لغوشده قابل فعال‌سازی مجدد نیست؛ سفارش تازه ثبت کن.";return}
 try{const batch=writeBatch(db);const orderUpdate={...(trackingOnly?{}:{status,...(status==="paid"?{paymentStatus:"paid"}:{})}),trackingCode:tracking,updatedAt:serverTimestamp()};
-if(!trackingOnly&&status==="paid"&&o.status!=="paid"&&!o.inventoryDeducted){
- const ids=[...new Set((o.items||[]).map(x=>x.productId).filter(Boolean))];
- const snaps=await Promise.all(ids.map(pid=>getDoc(doc(db,"products",pid))));
- const map=new Map(snaps.map(s=>[s.id,s]));
- const totals=new Map();for(const item of (o.items||[])){if(item.productId)totals.set(item.productId,(totals.get(item.productId)||0)+Math.max(1,Number(item.quantity||1)))}for(const [pid,qty] of totals){const snap=map.get(pid);if(!snap?.exists())throw Error("یکی از محصولات سفارش دیگر وجود ندارد؛ پرداخت را تأیید نکن.");const p=snap.data();if(Number.isFinite(p.stockQty)){if(p.stockQty<qty)throw Error("موجودی "+(p.name||"محصول")+" برای این سفارش کافی نیست.");batch.update(doc(db,"products",pid),{stockQty:p.stockQty-qty,updatedAt:serverTimestamp()})}}
- orderUpdate.inventoryDeducted=true;
-}
 if(!trackingOnly&&status==="cancelled"&&o.inventoryDeducted&&!o.inventoryRestocked){
  const ids=[...new Set((o.items||[]).map(x=>x.productId).filter(Boolean))];
  const snaps=await Promise.all(ids.map(pid=>getDoc(doc(db,"products",pid))));
