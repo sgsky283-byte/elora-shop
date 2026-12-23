@@ -3,7 +3,7 @@ service firebase.storage {
   match /b/{bucket}/o {
     function isAdmin() {
       return request.auth != null
-        && request.auth.uid == "7rW9kTtsdrTumQlXg3Z9plx0Ang2";
+        && request.auth.uid == "8HKNXCaTDzPBsUrocjqoB6R6jqw2";
     }
     match /products/{uid}/{fileName} {
       allow read: if true;
