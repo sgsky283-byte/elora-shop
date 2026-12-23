@@ -3,7 +3,7 @@ import { collection, addDoc, getDocs, deleteDoc, doc, serverTimestamp, updateDoc
 import { signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
 import { ref as storageRef, uploadBytesResumable, getDownloadURL } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-storage.js";
 
-const ADMIN_UID = "7rW9kTtsdrTumQlXg3Z9plx0Ang2";
+const ADMIN_UID = "8HKNXCaTDzPBsUrocjqoB6R6jqw2";
 const $ = id => document.getElementById(id);
 const collections = ["products","orders","customers","coupons","banners","pages","reviews","supportTickets","loyalty"];
 let productCache = [], orderCache = [], reportCache = [], generatedAiImageUrl = "";
