@@ -20,6 +20,17 @@ const ADMIN_UID = "Y9dWnm02zkay2LFVtcPYgZcBGG63";
 
 const $ = id => document.getElementById(id);
 
+function showLogin() {
+  $("login").classList.remove("hidden");
+  $("dashboard").classList.add("hidden");
+}
+
+function showDashboard() {
+  $("login").classList.add("hidden");
+  $("dashboard").classList.remove("hidden");
+  loadProducts();
+}
+
 $("loginBtn").addEventListener("click", async () => {
   $("loginMessage").textContent = "در حال ورود...";
 
@@ -32,26 +43,33 @@ $("loginBtn").addEventListener("click", async () => {
 
     if (result.user.uid !== ADMIN_UID) {
       await signOut(auth);
-      $("loginMessage").textContent = "این حساب مدیر نیست.";
+      $("loginMessage").textContent = "این حساب اجازه مدیریت ندارد.";
+      showLogin();
       return;
     }
 
     $("loginMessage").textContent = "ورود موفق بود.";
+    showDashboard();
+
   } catch (error) {
-    $("loginMessage").textContent = "ورود ناموفق بود؛ ایمیل و رمز را بررسی کن.";
+    console.error(error);
+    $("loginMessage").textContent = "ایمیل یا رمز عبور اشتباه است.";
+    showLogin();
   }
 });
 
 onAuthStateChanged(auth, user => {
-  const isAdmin = user && user.uid === ADMIN_UID;
-
-  $("login").classList.toggle("hidden", !!isAdmin);
-  $("dashboard").classList.toggle("hidden", !!isAdmin);
-
-  if (isAdmin) loadProducts();
+  if (user && user.uid === ADMIN_UID) {
+    showDashboard();
+  } else {
+    showLogin();
+  }
 });
 
-$("logout").addEventListener("click", () => signOut(auth));
+$("logout").addEventListener("click", async () => {
+  await signOut(auth);
+  showLogin();
+});
 
 $("saveProduct").addEventListener("click", saveProduct);
 
@@ -63,16 +81,19 @@ async function saveProduct() {
   const stock = Number($("stock").value);
   const category = $("category").value;
 
-  if (!name || !Number.isSafeInteger(price) || price <= 0 ||
-      !Number.isSafeInteger(stock) || stock < 0 ||
-      !Number.isSafeInteger(discount) || discount < 0 ||
-      discount >= price && discount !== 0) {
-    $("saveMessage").textContent = "اطلاعات محصول یا قیمت تخفیف معتبر نیست.";
+  if (
+    !name ||
+    !Number.isSafeInteger(price) || price <= 0 ||
+    !Number.isSafeInteger(stock) || stock < 0 ||
+    !Number.isSafeInteger(discount) || discount < 0 ||
+    discount >= price && discount !== 0
+  ) {
+    $("saveMessage").textContent = "اطلاعات محصول را بررسی کن.";
     return;
   }
 
   $("saveProduct").disabled = true;
-  $("saveMessage").textContent = "در حال ثبت...";
+  $("saveMessage").textContent = "در حال ثبت محصول...";
 
   try {
     await addDoc(collection(db, "products"), {
@@ -96,7 +117,7 @@ async function saveProduct() {
     await loadProducts();
   } catch (error) {
     console.error(error);
-    $("saveMessage").textContent = "خطا در ثبت محصول؛ اتصال و مجوزها را بررسی کن.";
+    $("saveMessage").textContent = "ثبت محصول ناموفق بود.";
   } finally {
     $("saveProduct").disabled = false;
   }
@@ -109,7 +130,9 @@ async function loadProducts() {
   try {
     const snapshot = await getDocs(collection(db, "products"));
     list.replaceChildren();
-    $("productCount").textContent = snapshot.size.toLocaleString("fa-IR");
+
+    $("productCount").textContent =
+      snapshot.size.toLocaleString("fa-IR");
 
     if (snapshot.empty) {
       list.textContent = "هنوز محصولی ثبت نشده است.";
@@ -117,29 +140,31 @@ async function loadProducts() {
     }
 
     snapshot.forEach(item => {
-      const p = item.data();
+      const product = item.data();
+
       const card = document.createElement("div");
       card.className = "product";
 
       const title = document.createElement("h3");
-      title.textContent = p.name || "محصول بدون نام";
+      title.textContent = product.name || "محصول ELORA";
 
       const details = document.createElement("p");
       details.textContent =
-        `${Number(p.finalPrice ?? p.price).toLocaleString("fa-IR")} تومان | موجودی: ${p.stock ?? 0}`;
+        Number(product.finalPrice ?? product.price).toLocaleString("fa-IR") +
+        " تومان";
 
       const remove = document.createElement("button");
       remove.className = "secondary";
       remove.textContent = "حذف محصول";
 
       remove.addEventListener("click", async () => {
-        if (!confirm("این محصول حذف شود؟")) return;
+        if (!confirm("محصول حذف شود؟")) return;
 
         try {
           await deleteDoc(doc(db, "products", item.id));
           await loadProducts();
         } catch (error) {
-          alert("حذف انجام نشد.");
+          alert("حذف محصول ناموفق بود.");
         }
       });
 
@@ -148,6 +173,6 @@ async function loadProducts() {
     });
   } catch (error) {
     console.error(error);
-    list.textContent = "بارگذاری محصولات ناموفق بود.";
+    list.textContent = "خطا در دریافت محصولات.";
   }
 }
