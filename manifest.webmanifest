@@ -1,0 +1,12 @@
+{
+  "name": "ELORA SHOP",
+  "short_name": "ELORA",
+  "description": "ELORA — Discover Your Style",
+  "lang": "fa",
+  "dir": "rtl",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f5f1e8",
+  "theme_color": "#263328"
+}
