@@ -19,7 +19,7 @@ async function init(){
   $("description").textContent=product.description||"توضیحاتی برای این محصول ثبت نشده است.";
   $("price").textContent=money(product.finalPrice??product.price);
   $("stock").textContent=Number(product.stock)>0?"موجودی: "+Number(product.stock).toLocaleString("fa-IR"):"در حال حاضر ناموجود";
-  const image=product.imageData||"";
+  const image=product.imageData||product.imageUrl||"";
   if(image){$("mainImage").src=image;$("mainImage").alt=product.name||"تصویر محصول"}else{$("mainImage").hidden=true}
   const modelUrl=safeModelUrl(product.modelUrl||"");
   if(modelUrl){$("model").src=modelUrl;$("model").hidden=false;$("modelNote").hidden=false}
