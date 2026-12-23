@@ -117,18 +117,18 @@ async function refreshDashboard(){
 }
 
 function resetProductForm(){
-  ["editProductId","name","description","price","discount","stock","photo"].forEach(id=>$(id).value="");
+  ["editProductId","name","description","price","discount","stock","installmentPrice","modelUrl","photo"].forEach(id=>$(id).value="");
   $("productFormTitle").textContent="ثبت محصول جدید";$("saveProduct").textContent="ذخیره محصول";
   $("cancelEdit").classList.add("hidden");
 }
 $("cancelEdit").addEventListener("click",resetProductForm);
 $("saveProduct").addEventListener("click",async()=>{
   const id=$("editProductId").value, name=$("name").value.trim(), description=$("description").value.trim();
-  const price=Number($("price").value), sale=Number($("discount").value||price), stock=Number($("stock").value), category=$("category").value, file=$("photo").files[0];
-  if(!name||!Number.isFinite(price)||price<=0||!Number.isInteger(stock)||stock<0||sale<=0||sale>price){msg("saveMessage","نام، قیمت، قیمت فروش و موجودی را درست وارد کن.");return;}
+  const price=Number($("price").value), sale=Number($("discount").value||price), stock=Number($("stock").value), installmentPrice=Number($("installmentPrice").value||0), modelUrl=$("modelUrl").value.trim(), category=$("category").value, file=$("photo").files[0];
+  if(!name||!Number.isFinite(price)||price<=0||!Number.isInteger(stock)||stock<0||sale<=0||sale>price||installmentPrice<0||!Number.isFinite(installmentPrice)|| (modelUrl&&!/^https:\/\//i.test(modelUrl))){msg("saveMessage","نام، قیمت، قیمت فروش و موجودی را درست وارد کن.");return;}
   const btn=$("saveProduct");btn.disabled=true;msg("saveMessage","در حال ذخیره...");
   try{
-    const data={name,description,price,discount:price-sale,finalPrice:sale,stock,category,updatedAt:serverTimestamp()};
+    const data={name,description,price,discount:price-sale,finalPrice:sale,installmentPrice,modelUrl,stock,category,updatedAt:serverTimestamp()};
     if(file)data.imageData=await compressImage(file);
     if(id) await updateDoc(doc(db,"products",id),data);
     else {if(!file)throw new Error("برای محصول جدید عکس انتخاب کن.");data.imageData=await compressImage(file);data.createdAt=serverTimestamp();await addDoc(collection(db,"products"),data);}
@@ -150,7 +150,7 @@ function renderProducts(){
   $("productsList").innerHTML=list.length?list.map(p=>`<div class="item row">${p.imageData?`<img src="${p.imageData}" alt="">`:""}<div><b>${esc(p.name)}</b><div class="muted">${money(p.finalPrice??p.price)} | موجودی: ${Number(p.stock||0).toLocaleString("fa-IR")}</div></div><button data-edit="${esc(p.id)}" class="secondary">ویرایش</button><button data-del="${esc(p.id)}" class="danger">حذف</button></div>`).join(""):"محصولی پیدا نشد.";
   $("productsList").querySelectorAll("[data-edit]").forEach(b=>b.onclick=()=>{
     const p=productCache.find(x=>x.id===b.dataset.edit);if(!p)return;
-    $("editProductId").value=p.id;$("name").value=p.name||"";$("description").value=p.description||"";$("price").value=p.price||"";$("discount").value=p.finalPrice&&p.finalPrice!==p.price?p.finalPrice:"";$("stock").value=p.stock??0;$("category").value=p.category||"accessory";
+    $("editProductId").value=p.id;$("name").value=p.name||"";$("description").value=p.description||"";$("price").value=p.price||"";$("discount").value=p.finalPrice&&p.finalPrice!==p.price?p.finalPrice:"";$("stock").value=p.stock??0;$("installmentPrice").value=p.installmentPrice??"";$("modelUrl").value=p.modelUrl||"";$("category").value=p.category||"accessory";
     $("productFormTitle").textContent="ویرایش محصول";$("saveProduct").textContent="ذخیره تغییرات";$("cancelEdit").classList.remove("hidden");window.scrollTo({top:0,behavior:"smooth"});
   });
   $("productsList").querySelectorAll("[data-del]").forEach(b=>b.onclick=async()=>{if(!confirm("محصول حذف شود؟"))return;try{await deleteDoc(doc(db,"products",b.dataset.del));await loadProducts();await refreshDashboard();}catch(e){alert("حذف انجام نشد.");}});
