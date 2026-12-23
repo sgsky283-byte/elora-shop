@@ -55,11 +55,34 @@ async function imageBlob(file){
 }
 function uploadToStorage(path,file,contentType,onProgress){
   return new Promise((resolve,reject)=>{
+    let settled=false;
     const task=uploadBytesResumable(storageRef(storage,path),file,{contentType:contentType||file.type});
+    const timeout=setTimeout(()=>{
+      if(settled)return;
+      settled=true;
+      task.cancel();
+      const e=new Error("اتصال به فضای ذخیره‌سازی پس از ۶۰ ثانیه پاسخ نداد. تنظیم Storage و قوانین دسترسی Firebase باید بررسی شود.");
+      e.code="storage/timeout";
+      reject(e);
+    },60000);
     task.on("state_changed",snap=>{
-      const percent=Math.round(snap.bytesTransferred/snap.totalBytes*100);
+      if(settled)return;
+      const percent=snap.totalBytes?Math.round(snap.bytesTransferred/snap.totalBytes*100):0;
       onProgress?.(percent);
-    },reject,async()=>{try{resolve(await getDownloadURL(task.snapshot.ref));}catch(e){reject(e);}});
+    },e=>{
+      if(settled)return;
+      settled=true;clearTimeout(timeout);reject(e);
+    },async()=>{
+      if(settled)return;
+      try{
+        const url=await getDownloadURL(task.snapshot.ref);
+        if(settled)return;
+        settled=true;clearTimeout(timeout);resolve(url);
+      }catch(e){
+        if(settled)return;
+        settled=true;clearTimeout(timeout);reject(e);
+      }
+    });
   });
 }
 
@@ -108,7 +131,9 @@ window.addEventListener("error",e=>{
 });
 window.addEventListener("unhandledrejection",e=>{
   console.error("ELORA async error:",e.reason);
-  msg("adminStatus","بارگذاری بخشی از پنل با خطا روبه‌رو شد؛ دسترسی Firestore را بررسی کن.");
+  const reason=e.reason;
+  const code=reason?.code?(" ("+reason.code+")"):"";
+  msg("adminStatus","خطای ناهمگام پنل: "+(reason?.message||"خطای نامشخص")+code);
 });
 
 async function refreshDashboard(){
@@ -140,7 +165,11 @@ $("saveProduct").addEventListener("click",async()=>{
     const data={name,description,price,discount:price-sale,finalPrice:sale,installmentPrice,modelUrl,stock,category,updatedAt:serverTimestamp()};
     if(file){
       msg("saveMessage","در حال آماده‌سازی عکس…");
-      const blob=await imageBlob(file), path="products/"+auth.currentUser.uid+"/"+Date.now()+"-"+Math.random().toString(36).slice(2)+".jpg";
+      const blob=await imageBlob(file);
+      if(!blob)throw new Error("آماده‌سازی عکس ناموفق بود.");
+      if(blob.size>=8*1024*1024)throw new Error("حجم عکس آماده‌شده باید کمتر از ۸ مگابایت باشد.");
+      const path="products/"+auth.currentUser.uid+"/"+Date.now()+"-"+Math.random().toString(36).slice(2)+".jpg";
+      msg("saveMessage","عکس آماده شد؛ در حال اتصال به فضای ذخیره‌سازی Firebase…");
       data.imageUrl=await uploadToStorage(path,blob,"image/jpeg",p=>msg("saveMessage","در حال بارگذاری عکس محصول: "+p+"٪"));
       data.imageData=deleteField();
       msg("saveMessage","عکس بارگذاری شد؛ در حال ذخیره اطلاعات محصول…");
@@ -156,7 +185,7 @@ $("saveProduct").addEventListener("click",async()=>{
   }catch(e){
     console.error("ELORA product save:",e);
     const code=e?.code?(" ("+e.code+")"):"";
-    msg("saveMessage",(e?.message||"ذخیره انجام نشد.")+code+"؛ قوانین Firebase Storage را بررسی کن.");
+    msg("saveMessage",(e?.message||"ذخیره انجام نشد.")+code);
   }finally{btn.disabled=false;}
 });
 
