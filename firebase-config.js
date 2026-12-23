@@ -1,0 +1,14 @@
+import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
+import { getFirestore } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyAmGFBDiMt_j80k7jlULhkNmG9i82rZKDI",
+  authDomain: "elora-shop-f08bc.firebaseapp.com",
+  projectId: "elora-shop-f08bc",
+  storageBucket: "elora-shop-f08bc.firebasestorage.app",
+  messagingSenderId: "296945267975",
+  appId: "1:296945267975:web:5868b22bba9e9b534f81a2"
+};
+
+const app = initializeApp(firebaseConfig);
+export const db = getFirestore(app);
