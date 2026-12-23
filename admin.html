@@ -1,0 +1,91 @@
+
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ELORA | پنل مدیریت</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f5f1e8;color:#292b24;font-family:Tahoma,sans-serif}
+header{background:#fffdf8;padding:22px 6%;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #e8e3d8}
+.logo{font-size:27px;font-weight:bold;letter-spacing:4px;color:#596344}
+main{max-width:1000px;margin:35px auto;padding:0 18px}
+.card{background:#fffdf8;padding:24px;border-radius:12px;margin-bottom:20px;box-shadow:0 4px 20px #292b240a}
+h2{font-size:21px}
+input,textarea,select{width:100%;padding:13px;margin:8px 0;border:1px solid #ded9ce;border-radius:7px;background:white;font:inherit}
+button{background:#737b54;color:white;border:0;padding:13px 22px;border-radius:7px;cursor:pointer;font:inherit}
+button.secondary{background:#e8e3d7;color:#292b24}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+.hidden{display:none}
+.stat{background:#e8e9df;padding:20px;border-radius:9px}
+.stat strong{display:block;font-size:25px;margin-top:8px}
+.product{border-bottom:1px solid #eee;padding:15px 0}
+.product img{width:85px;height:85px;object-fit:cover;border-radius:8px}
+@media(max-width:600px){.grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+
+<header>
+<div class="logo">ELORA</div>
+<span>مدیریت فروشگاه</span>
+</header>
+
+<main>
+
+<section class="card" id="login">
+<h2>ورود مدیر</h2>
+<input id="email" type="email" placeholder="ایمیل مدیر">
+<input id="password" type="password" placeholder="رمز عبور">
+<button id="loginBtn">ورود به پنل</button>
+<p id="loginMessage"></p>
+</section>
+
+<section id="dashboard" class="hidden">
+
+<div class="card">
+<h2>خوش آمدی به مدیریت ELORA</h2>
+<div class="grid">
+<div class="stat">محصولات ثبت‌شده<strong id="productCount">۰</strong></div>
+<div class="stat">مدیریت فروشگاه<strong>فعال</strong></div>
+</div>
+</div>
+
+<div class="card">
+<h2>افزودن محصول جدید</h2>
+<input id="name" placeholder="نام محصول">
+<textarea id="description" placeholder="توضیحات محصول"></textarea>
+<div class="grid">
+<input id="price" type="number" placeholder="قیمت اصلی (تومان)">
+<input id="discount" type="number" placeholder="قیمت با تخفیف (تومان)">
+<input id="stock" type="number" placeholder="تعداد موجودی">
+<select id="category">
+<option value="necklace">گردنبند</option>
+<option value="earring">گوشواره</option>
+<option value="accessory">اکسسوری خاص</option>
+</select>
+</div>
+<label>عکس محصول</label>
+<input id="photo" type="file" accept="image/*">
+<p id="saveMessage"></p>
+<button id="saveProduct">ثبت محصول</button>
+</div>
+
+<div class="card">
+<h2>محصولات فروشگاه</h2>
+<div id="productsList">در حال بارگذاری...</div>
+</div>
+
+<div class="card">
+<h2>سفارش‌ها</h2>
+<p>بخش سفارش‌ها در مرحله بعد به پنل متصل می‌شود.</p>
+</div>
+
+<button class="secondary" id="logout">خروج از حساب</button>
+</section>
+</main>
+
+<script type="module" src="./admin.js"></script>
+</body>
+</html>
