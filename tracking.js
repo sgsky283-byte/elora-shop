@@ -1,6 +1,7 @@
 import {db} from "./firebase-config.js";
 import {doc,getDoc} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
 const $=id=>document.getElementById(id);
+const initialOrder=new URLSearchParams(location.search).get("order");if(initialOrder)$("orderNumber").value=initialOrder;
 const labels={pending:"سفارش ثبت شده",paid:"پرداخت تأیید شده",preparing:"در حال آماده‌سازی",posted:"تحویل به پست",completed:"تحویل سفارش تکمیل شده",cancelled:"سفارش لغو شده"};
 const steps=["pending","paid","preparing","posted","completed"];
 $("trackForm").addEventListener("submit",async e=>{
