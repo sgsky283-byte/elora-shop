@@ -1,161 +1,77 @@
+import { db } from "./firebase-config.js";
+import { collection, getDocs } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
 
-import { db, auth } from "./firebase-config.js";
+const grid = document.getElementById("productGrid");
+const searchInput = document.getElementById("search");
+let allProducts = [];
 
-import {
-  collection,
-  getDocs,
-  addDoc
-} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
+function formatPrice(value) {
+  return Number(value || 0).toLocaleString("fa-IR") + " تومان";
+}
 
-import {
-  signInWithEmailAndPassword,
-  onAuthStateChanged,
-  signOut
-} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
-
-const ADMIN_UID = "Y9dWnm02zkay2LFVtcPYgZcBGG63";
-
-const emailInput = document.getElementById("admin-email");
-const passwordInput = document.getElementById("admin-password");
-const loginButton = document.getElementById("admin-submit");
-const message = document.getElementById("admin-message");
-
-if (loginButton) {
-  loginButton.addEventListener("click", async () => {
-    const email = emailInput.value.trim();
-    const password = passwordInput.value;
-
-    message.textContent = "در حال بررسی...";
-
-    try {
-      const result = await signInWithEmailAndPassword(auth, email, password);
-
-      if (result.user.uid !== ADMIN_UID) {
-        await signOut(auth);
-        message.textContent = "این حساب اجازه مدیریت ندارد.";
-        return;
-      }
-
-      message.textContent = "ورود مدیر موفق بود.";
-      showAdminPanel();
-
-    } catch (error) {
-      message.textContent = "ورود ناموفق بود. اطلاعات را بررسی کن.";
-    }
+function renderProducts(query = "") {
+  if (!grid) return;
+  const normalized = query.trim().toLocaleLowerCase("fa");
+  const filtered = allProducts.filter(product => {
+    const name = String(product.name || "").toLocaleLowerCase("fa");
+    const category = String(product.category || "").toLocaleLowerCase("fa");
+    return name.includes(normalized) || category.includes(normalized);
   });
-}
 
-function showAdminPanel() {
-  const section = document.getElementById("admin-login");
-  if (!section) return;
-
-  section.innerHTML = `
-    <h2>پنل مدیریت ELORA</h2>
-    <input id="product-name" placeholder="نام محصول">
-    <input id="product-price" type="number" placeholder="قیمت به تومان">
-    <button id="save-product">ثبت محصول</button>
-    <button id="admin-logout">خروج از پنل</button>
-    <p id="product-message"></p>
-  `;
-
-  document.getElementById("save-product")
-    .addEventListener("click", saveProduct);
-
-  document.getElementById("admin-logout")
-    .addEventListener("click", () => signOut(auth));
-}
-
-async function saveProduct() {
-  const name = document.getElementById("product-name").value.trim();
-  const price = Number(document.getElementById("product-price").value);
-  const result = document.getElementById("product-message");
-
-  if (!name || !Number.isSafeInteger(price) || price <= 0) {
-    result.textContent = "نام و قیمت معتبر وارد کن.";
+  grid.replaceChildren();
+  if (!filtered.length) {
+    const empty = document.createElement("div");
+    empty.className = "empty-message";
+    empty.textContent = allProducts.length
+      ? "محصولی با این مشخصات پیدا نشد."
+      : "هنوز محصولی اضافه نشده است. به‌زودی با انتخاب‌های ELORA برمی‌گردیم.";
+    grid.appendChild(empty);
     return;
   }
 
-  try {
-    await addDoc(collection(db, "products"), {
-      name,
-      price,
-      finalPrice: price,
-      createdAt: Date.now()
-    });
+  filtered.forEach(product => {
+    const card = document.createElement("article");
+    if (product.imageData) {
+      const image = document.createElement("img");
+      image.src = product.imageData;
+      image.alt = product.name || "محصول ELORA";
+      image.loading = "lazy";
+      card.appendChild(image);
+    } else {
+      const placeholder = document.createElement("div");
+      placeholder.style.cssText = "height:240px;background:linear-gradient(145deg,#eeece4,#d9ddcf);display:grid;place-items:center;color:#92977d;font-size:42px";
+      placeholder.textContent = "✧";
+      card.appendChild(placeholder);
+    }
 
-    result.textContent = "محصول با موفقیت ثبت شد.";
-    loadProducts();
-
-  } catch (error) {
-    result.textContent = "ثبت محصول انجام نشد.";
-  }
+    const title = document.createElement("h3");
+    title.textContent = product.name || "محصول ELORA";
+    const description = document.createElement("p");
+    description.textContent = product.description || "";
+    const price = document.createElement("p");
+    price.className = "price";
+    const finalPrice = product.finalPrice ?? product.price ?? 0;
+    price.textContent = formatPrice(finalPrice);
+    card.append(title, description, price);
+    grid.appendChild(card);
+  });
 }
 
 async function loadProducts() {
-  const container = document.querySelector(".empty");
-  if (!container) return;
-
+  if (!grid) return;
   try {
     const snapshot = await getDocs(collection(db, "products"));
-
-    container.replaceChildren();
-
-    if (snapshot.empty) {
-      container.textContent = "به‌زودی محصولات ELORA اضافه می‌شوند.";
-      return;
-    }
-
-    snapshot.forEach((productDoc) => {
-      const product = productDoc.data();
-
-      const card = document.createElement("article");
-      card.style.cssText = `
-        background:#fff;
-        border-radius:14px;
-        padding:12px;
-        margin:12px 0;
-        overflow:hidden;
-      `;
-
-      if (product.imageData) {
-        const image = document.createElement("img");
-        image.src = product.imageData;
-        image.alt = product.name || "محصول ELORA";
-        image.loading = "lazy";
-        image.style.cssText = `
-          width:100%;
-          max-height:260px;
-          object-fit:contain;
-          border-radius:10px;
-        `;
-        card.appendChild(image);
-      }
-
-      const title = document.createElement("h3");
-      title.textContent = product.name || "محصول ELORA";
-
-      const price = document.createElement("p");
-      const finalPrice = product.finalPrice ?? product.price ?? 0;
-
-      price.textContent =
-        Number(finalPrice).toLocaleString("fa-IR") + " تومان";
-
-      const description = document.createElement("p");
-      description.textContent = product.description || "";
-
-      card.append(title, price, description);
-      container.appendChild(card);
-    });
-
+    allProducts = snapshot.docs.map(item => item.data());
+    renderProducts(searchInput?.value || "");
   } catch (error) {
     console.error("Product loading error:", error);
+    grid.replaceChildren();
+    const message = document.createElement("div");
+    message.className = "empty-message";
+    message.textContent = "بارگذاری محصولات با مشکل روبه‌رو شد. لطفاً کمی بعد دوباره تلاش کن.";
+    grid.appendChild(message);
   }
 }
 
-onAuthStateChanged(auth, (user) => {
-  if (user && user.uid === ADMIN_UID) {
-    showAdminPanel();
-  }
-});
-
+searchInput?.addEventListener("input", () => renderProducts(searchInput.value));
 loadProducts();
