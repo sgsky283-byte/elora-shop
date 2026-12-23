@@ -7,7 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Estedad:wght@400;500;600;700;800&family=Vazirmatn:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="./style.css">
-</head>
+<link rel="manifest" href="./manifest.webmanifest"><meta name="theme-color" content="#263328"></head>
 <body>
 <div class="announcement">ارسال سفارش‌ها از طریق پست · تجربه‌ای متفاوت از خرید آنلاین</div>
 <header class="site-header">
@@ -39,4 +39,4 @@
 <div id="cardPaymentInfo" class="card-payment-info"><b>اطلاعات کارت برای واریز</b><div class="card-number" id="cardNumberDisplay" dir="ltr">5022 2916 0287 4214</div><div>به نام: <span id="cardHolderDisplay">اشرف دهقان</span></div><button type="button" id="copyCard" class="secondary-btn">کپی شماره کارت</button><p class="muted">پس از واریز، سفارش را ثبت کن و رسید را طبق هماهنگی با پشتیبانی ارسال کن. ثبت سفارش به‌تنهایی به معنی تأیید پرداخت نیست.</p></div>
 <p class="muted">تأیید پرداخت کارت‌به‌کارت پس از بررسی دستی مدیر انجام می‌شود.</p><button class="primary-btn full-btn">ثبت سفارش ↙</button></form><div id="checkoutMessage" class="muted"></div></div></div>
 <div class="toast" id="toast"></div><script type="module" src="./app.js"></script>
-</body></html>
+<script>if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));}</script></body></html>
