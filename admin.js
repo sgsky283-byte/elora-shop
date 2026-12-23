@@ -1,5 +1,4 @@
-import { db, auth, functions } from "./firebase-config.js";
-import { httpsCallable } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-functions.js";
+import { db, auth } from "./firebase-config.js";
 import { collection, addDoc, getDocs, deleteDoc, doc, serverTimestamp, updateDoc, setDoc } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
 import { signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
 
@@ -245,24 +244,54 @@ $("restoreBackup").onclick=async()=>{
   }catch(e){msg("backupMessage",e.message||"بازیابی ناموفق بود.");}
 };
 
-let generatedAiProductId="";
+
+let generatedAiProductId="",generatedPosterData="";
 $("generateAiImage")?.addEventListener("click",async()=>{
- const productId=$("aiProduct").value,prompt=$("aiPrompt").value.trim(),btn=$("generateAiImage");
- if(!productId||prompt.length<5){msg("aiImageMessage","محصول را انتخاب کن و توضیح تصویر را کامل‌تر بنویس.");return;}
- btn.disabled=true;msg("aiImageMessage","در حال ساخت تصویر؛ ممکن است کمی طول بکشد…");
+ const productId=$("aiProduct").value,caption=$("aiPrompt").value.trim(),btn=$("generateAiImage");
+ const product=productCache.find(p=>p.id===productId);
+ if(!product){msg("aiImageMessage","ابتدا محصول را انتخاب کن.");return;}
+ const source=product.imageData||product.imageUrl;
+ if(!source){msg("aiImageMessage","برای این محصول ابتدا عکس اصلی ثبت کن.");return;}
+ btn.disabled=true;msg("aiImageMessage","در حال طراحی پوستر روی همین دستگاه…");
  try{
-  const call=httpsCallable(functions,"generateEloraImage");
-  const result=await call({productId,prompt});
-  generatedAiImageUrl=result.data.imageUrl;generatedAiProductId=productId;
-  $("aiImagePreview").src=generatedAiImageUrl;$("aiImagePreview").classList.remove("hidden");
-  $("applyAiImage").disabled=false;msg("aiImageMessage","تصویر آماده شد. قبل از ثبت، پیش‌نمایش را بررسی کن.");
- }catch(e){console.error(e);msg("aiImageMessage","ساخت تصویر انجام نشد. ابتدا بک‌اند هوش مصنوعی و کلید امن سرویس باید فعال شوند.");}
+  const img=new Image();img.crossOrigin="anonymous";
+  await new Promise((resolve,reject)=>{img.onload=resolve;img.onerror=reject;img.src=source;});
+  const canvas=document.createElement("canvas");canvas.width=1000;canvas.height=1200;
+  const ctx=canvas.getContext("2d");
+  ctx.fillStyle="#f5f1e7";ctx.fillRect(0,0,1000,1200);
+  ctx.fillStyle="#4e5940";ctx.fillRect(0,0,1000,105);
+  ctx.fillStyle="#fffefa";ctx.font="bold 42px Tahoma";ctx.textAlign="center";ctx.fillText("ELORA",500,68);
+  const pad=75,boxW=850,boxH=780,ratio=Math.min(boxW/img.width,boxH/img.height);
+  const w=img.width*ratio,h=img.height*ratio,x=(1000-w)/2,y=150+(boxH-h)/2;
+  ctx.fillStyle="#fffefa";ctx.fillRect(55,130,890,820);
+  ctx.drawImage(img,x,y,w,h);
+  ctx.fillStyle="#303329";ctx.textAlign="center";ctx.font="bold 42px Tahoma";
+  const title=String(product.name||"محصول ELORA").slice(0,38);ctx.fillText(title,500,1030);
+  ctx.fillStyle="#687252";ctx.font="bold 34px Tahoma";ctx.fillText(money(product.finalPrice??product.price),500,1090);
+  ctx.fillStyle="#77776d";ctx.font="24px Tahoma";ctx.fillText((caption||"انتخابی خاص برای سلیقه تو").slice(0,55),500,1145);
+  ctx.fillStyle="#77776d";ctx.font="18px Tahoma";ctx.fillText("ELORA OFFICIAL STORE",500,1180);
+  generatedPosterData=canvas.toDataURL("image/jpeg",.86);generatedAiProductId=productId;
+  $("aiImagePreview").src=generatedPosterData;$("aiImagePreview").classList.remove("hidden");$("applyAiImage").disabled=false;
+  msg("aiImageMessage","پوستر آماده شد؛ این ابزار از عکس واقعی محصول استفاده می‌کند و تصویر مولد هوش مصنوعی نیست.");
+ }catch(e){console.error(e);msg("aiImageMessage","ساخت پوستر ناموفق بود؛ ممکن است لینک عکس اجازه استفاده در ویرایشگر را ندهد. عکس را مستقیماً در محصول بارگذاری کن.");}
  finally{btn.disabled=false;}
 });
 $("applyAiImage")?.addEventListener("click",async()=>{
- if(!generatedAiImageUrl||!generatedAiProductId)return;
+ if(!generatedPosterData||!generatedAiProductId)return;
  const btn=$("applyAiImage");btn.disabled=true;
- try{await updateDoc(doc(db,"products",generatedAiProductId),{imageUrl:generatedAiImageUrl,updatedAt:serverTimestamp()});msg("aiImageMessage","تصویر برای محصول ذخیره شد.");generatedAiImageUrl="";generatedAiProductId="";$("aiImagePreview").classList.add("hidden");await loadProducts();}
- catch(e){console.error(e);msg("aiImageMessage","ذخیره تصویر ناموفق بود؛ دسترسی مدیر و Storage را بررسی کن.");}
+ try{
+  await updateDoc(doc(db,"products",generatedAiProductId),{promoImageData:generatedPosterData,updatedAt:serverTimestamp()});
+  msg("aiImageMessage","پوستر در محصول ذخیره شد. تصویر اصلی محصول تغییر نکرد.");
+  generatedPosterData="";generatedAiProductId="";$("aiImagePreview").classList.add("hidden");await loadProducts();
+ }catch(e){console.error(e);msg("aiImageMessage","ذخیره پوستر ناموفق بود؛ قوانین Firestore را بررسی کن.");}
  finally{btn.disabled=false;}
+});
+$("writeProductText")?.addEventListener("click",()=>{
+ const p=productCache.find(x=>x.id===$("aiProduct").value);if(!p){msg("aiImageMessage","ابتدا محصول را انتخاب کن.");return;}
+ const title=p.name||"محصول ELORA",description=p.description||"برای این محصول هنوز توضیحی ثبت نشده است.";
+ $("aiCopyResult").value=title+"\n\n"+description+"\n\nقیمت: "+money(p.finalPrice??p.price)+(Number(p.installmentPrice)>0?"\nهر قسط: "+money(p.installmentPrice):"")+"\nبرای مشاهده و ثبت سفارش وارد فروشگاه ELORA شوید.";
+});
+$("copyProductText")?.addEventListener("click",async()=>{
+ const text=$("aiCopyResult").value;if(!text){msg("aiImageMessage","ابتدا متن معرفی را بساز.");return;}
+ try{await navigator.clipboard.writeText(text);msg("aiImageMessage","متن معرفی کپی شد.");}catch{msg("aiImageMessage","کپی خودکار در این مرورگر در دسترس نیست.");}
 });
