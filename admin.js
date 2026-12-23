@@ -14,23 +14,19 @@ async function uploadMediaFile(file,kind){
  if(!file||file.size>max)throw Error(kind==="model"?"مدل سه‌بعدی باید کمتر از ۲۵ مگابایت باشد.":"تصویر باید کمتر از ۸ مگابایت باشد.");
  if(kind==="image"&&!file.type.startsWith("image/"))throw Error("فایل انتخاب‌شده تصویر معتبر نیست.");
  if(kind==="model"&&!/\.glb$/i.test(file.name))throw Error("فقط فایل سه‌بعدی با پسوند GLB پذیرفته می‌شود.");
- const conf=await getDoc(doc(db,"settings","media"));
- const {cloudName,unsignedPreset}=conf.exists()?conf.data():{};
- if(!cloudName||!unsignedPreset)throw Error("ابتدا تنظیمات Cloudinary را در بخش فضای ذخیره‌سازی وارد و ذخیره کن.");
- const form=new FormData();form.append("file",file);form.append("upload_preset",unsignedPreset);form.append("public_id","elora_"+kind+"_"+Date.now());
- const resource=kind==="model"?"raw":"image";
- const response=await fetch("https://api.cloudinary.com/v1_1/"+encodeURIComponent(cloudName)+"/"+resource+"/upload",{method:"POST",body:form});
+ const user=auth.currentUser;
+ if(!user||user.uid!==ADMIN_UID)throw Error("ابتدا با حساب مدیر وارد شو.");
+ const token=await user.getIdToken();
+ const form=new FormData();form.append("file",file);form.append("kind",kind);
+ const response=await fetch("https://rilfxxcgupkbwyhccwgu.supabase.co/functions/v1/elora-media-upload",{method:"POST",headers:{Authorization:"Bearer "+token},body:form});
  const result=await response.json().catch(()=>({}));
- if(!response.ok||!result.secure_url)throw Error(result.error?.message||"بارگذاری فایل ناموفق بود؛ تنظیمات Cloudinary را بررسی کن.");
- return result.secure_url;
+ if(!response.ok||!result.url)throw Error(result.error||"بارگذاری فایل ناموفق بود.");
+ return result.url;
 }
-async function loadMediaSettings(){try{const s=await getDoc(doc(db,"settings","media"));if(s.exists()){$("mediaCloudName").value=s.data().cloudName||"";$("mediaUploadPreset").value=s.data().unsignedPreset||""}}catch(e){$("mediaMessage").textContent="خواندن تنظیمات رسانه ناموفق بود: "+e.message}}
-$("saveMediaSettings").onclick=async()=>{const b=$("saveMediaSettings");b.disabled=true;try{const cloudName=$("mediaCloudName").value.trim(),unsignedPreset=$("mediaUploadPreset").value.trim();if(!/^[a-z0-9-]+$/i.test(cloudName)||!unsignedPreset)throw Error("Cloud name و Upload Preset را دقیق وارد کن.");await setDoc(doc(db,"settings","media"),{cloudName,unsignedPreset,provider:"cloudinary",updatedAt:serverTimestamp()},{merge:true});$("mediaMessage").textContent="تنظیمات رسانه ذخیره شد."}catch(e){$("mediaMessage").textContent=e.message||"ذخیره تنظیمات انجام نشد."}finally{b.disabled=false}};
-
 function show(user){$("loginPanel").classList.toggle("hidden",!!user);$("dashboard").classList.toggle("hidden",!user)}
 $("loginBtn").onclick=async()=>{try{const r=await signInWithEmailAndPassword(auth,$("email").value.trim(),$("password").value);if(r.user.uid!==ADMIN_UID){await signOut(auth);throw Error("این حساب مدیر اصلی نیست.")}$("loginMessage").textContent="ورود موفق."}catch(e){$("loginMessage").textContent=e.message||"ورود ناموفق بود."}};
 $("logoutBtn").onclick=()=>signOut(auth);
-onAuthStateChanged(auth,async u=>{const isAdmin=u?.uid===ADMIN_UID;show(isAdmin?u:null);if(isAdmin){await Promise.allSettled([loadProducts(),loadOrders(),loadLoyaltySettings(),loadShippingSettings(),loadCoupons(),loadBanners(),loadPages(),loadSupportTickets(),loadReviewQueue(),loadStockAlerts(),loadMediaSettings()])}});
+onAuthStateChanged(auth,async u=>{const isAdmin=u?.uid===ADMIN_UID;show(isAdmin?u:null);if(isAdmin){await Promise.allSettled([loadProducts(),loadOrders(),loadLoyaltySettings(),loadShippingSettings(),loadCoupons(),loadBanners(),loadPages(),loadSupportTickets(),loadReviewQueue(),loadStockAlerts()])}});
 async function loadProducts(){try{const s=await getDocs(collection(db,"products"));products=s.docs.map(d=>({id:d.id,...d.data()}));$("metricProducts").textContent=products.length.toLocaleString("fa-IR");$("products").innerHTML=products.map(p=>`<div class="admin-item">${p.imageUrl?`<img src="${esc(p.imageUrl)}" alt="">`:""}<span>${esc(p.name)} · ${money(p.finalPrice??p.price)} · ${p.stockQty===null||p.stockQty===undefined?"موجودی نامحدود":p.stockQty===0?"ناموجود":"موجودی: "+p.stockQty}</span><span><button data-edit="${p.id}">ویرایش</button> <button class="danger" data-del="${p.id}">حذف</button></span></div>`).join("")||"محصولی ثبت نشده است.";
 document.querySelectorAll("[data-edit]").forEach(b=>b.onclick=()=>{const p=products.find(x=>x.id===b.dataset.edit);$("productId").value=p.id;$("name").value=p.name||"";$("category").value=p.category||"other";$("price").value=p.price||"";$("finalPrice").value=p.finalPrice??p.price??"";$("installmentPrice").value=p.installmentPrice||"";$("variants").value=(p.variants||[]).join("، ");$("stockQty").value=Number.isFinite(p.stockQty)?p.stockQty:"";$("description").value=p.description||"";window.scrollTo({top:0,behavior:"smooth"})});
 document.querySelectorAll("[data-del]").forEach(b=>b.onclick=async()=>{if(confirm("محصول حذف شود؟")){await deleteDoc(doc(db,"products",b.dataset.del));loadProducts()}})}catch(e){$("products").textContent="دریافت محصولات ناموفق بود: "+e.message}}
