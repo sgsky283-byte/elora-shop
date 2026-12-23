@@ -23,7 +23,7 @@ async function init(){
   if(image){$("mainImage").src=image;$("mainImage").alt=product.name||"تصویر محصول"}else{$("mainImage").hidden=true}
   const modelUrl=safeModelUrl(product.modelUrl||"");
   if(modelUrl){$("model").src=modelUrl;$("model").hidden=false;$("modelNote").hidden=false}
-  if(Number(product.installmentPrice)>0){$("installment").textContent="پرداخت اقساطی: "+money(product.installmentPrice);$("installment").hidden=false}
+  if(Number(product.installmentPrice)>0){$("installment").textContent="هر قسط: "+money(product.installmentPrice);$("installment").hidden=false}
   $("add").disabled=Number(product.stock)<=0;
   $("add").textContent=Number(product.stock)>0?"افزودن به سبد خرید":"ناموجود";
  }catch(e){console.error(e);$("status").textContent=e.message||"دریافت محصول ناموفق بود."}
