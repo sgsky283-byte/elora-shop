@@ -130,3 +130,45 @@ async function loadStockAlerts(){try{const s=await getDocs(collection(db,"stockA
 $("refreshStockAlerts").onclick=loadStockAlerts;
 
 window.__eloraAdminReady=true;
+
+
+// Quick navigation: each row scrolls to its matching admin section.
+(()=>{
+ const items=[
+  ["ثبت / ویرایش محصول","ثبت / ویرایش محصول"],
+  ["نمای کلی فروشگاه","نمای کلی فروشگاه"],
+  ["تنظیمات ارسال","تنظیمات ارسال"],
+  ["کدهای تخفیف","مدیریت کدهای تخفیف"],
+  ["باشگاه مشتریان","باشگاه مشتریان ELORA"],
+  ["بنرها و کمپین‌ها","مدیریت بنرها و کمپین‌ها"],
+  ["گزارش مالی","گزارش مالی دوره‌ای"],
+  ["پشتیبانی مشتریان","مرکز پشتیبانی مشتریان"],
+  ["درخواست‌های موجودی","درخواست‌های اطلاع از موجودی"],
+  ["مدیریت دیدگاه‌ها","مدیریت دیدگاه‌ها"],
+  ["پشتیبان‌گیری","پشتیبان‌گیری و بازیابی"],
+  ["محتوای سایت","مدیریت محتوای سایت"],
+  ["محصولات ثبت‌شده","محصولات ثبت‌شده"],
+  ["مدیریت سفارش‌ها","مدیریت سفارش‌ها"]
+ ];
+ const dashboard=$("dashboard");
+ if(!dashboard||dashboard.querySelector("#adminQuickNav"))return;
+ const style=document.createElement("style");
+ style.textContent="#adminQuickNav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}#adminQuickNav button{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;padding:13px 15px;border:1px solid #e6e0d4;background:#f8f6f0;color:#263328;font:inherit;text-align:right;cursor:pointer;transition:background .2s,border-color .2s}#adminQuickNav button:active,#adminQuickNav button:focus{background:#e9eee5;border-color:#53634a;outline:none}#adminQuickNav button span:last-child{color:#78836f;font-size:18px}@media(max-width:650px){#adminQuickNav{grid-template-columns:1fr}}";
+ document.head.append(style);
+ const card=document.createElement("section");card.className="admin-card";card.id="adminQuickNavCard";
+ const title=document.createElement("h2");title.textContent="دسترسی سریع به بخش‌ها";
+ const note=document.createElement("p");note.className="muted";note.textContent="برای رفتن مستقیم به هر قسمت، روی ردیف آن بزن.";
+ const nav=document.createElement("div");nav.id="adminQuickNav";
+ for(const [label,heading] of items){
+  const button=document.createElement("button");button.type="button";button.innerHTML="<span></span><span>↙</span>";button.firstElementChild.textContent=label;
+  button.addEventListener("click",()=>{
+   const target=[...dashboard.querySelectorAll("h2")].find(h=>h.textContent.trim()===heading);
+   const section=target?.closest(".admin-card");
+   if(section){section.scrollIntoView({behavior:"smooth",block:"start"});section.style.scrollMarginTop="18px"}
+  });
+  nav.append(button);
+ }
+ card.append(title,note,nav);
+ const first=dashboard.querySelector(":scope > .admin-card");
+ if(first)first.after(card);else dashboard.prepend(card);
+})();
