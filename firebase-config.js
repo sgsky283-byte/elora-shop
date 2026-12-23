@@ -4,7 +4,7 @@ import { getFirestore } from "https://www.gstatic.com/firebasejs/13.5.1/firebase
 
 import { getAuth } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
 
-import { getStorage } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-storage.js";
+
 
 const firebaseConfig = {
   apiKey: "AIzaSyAmGFBDiMt_j80k7jlULhkNmG9i82rZKDI",
@@ -19,4 +19,4 @@ const app = initializeApp(firebaseConfig);
 
 export const db = getFirestore(app);
 export const auth = getAuth(app);
-export const storage = getStorage(app);
+
