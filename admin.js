@@ -1,11 +1,12 @@
-import { db, auth } from "./firebase-config.js";
+import { db, auth, functions } from "./firebase-config.js";
+import { httpsCallable } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-functions.js";
 import { collection, addDoc, getDocs, deleteDoc, doc, serverTimestamp, updateDoc, setDoc } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
 import { signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
 
 const ADMIN_UID = "Y9dWnm02zkay2LFVtcPYgZcBGG63";
 const $ = id => document.getElementById(id);
 const collections = ["products","orders","customers","coupons","banners","pages","reviews","supportTickets","loyalty"];
-let productCache = [], orderCache = [], reportCache = [];
+let productCache = [], orderCache = [], reportCache = [], generatedAiImageUrl = "";
 
 function msg(id, text){ if($(id)) $(id).textContent = text; }
 function esc(v){ return String(v ?? "").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"}[c])); }
@@ -146,8 +147,8 @@ async function loadProducts(){
   }catch(e){el.textContent="دریافت محصولات ناموفق بود؛ دسترسی Firestore را بررسی کن.";}
 }
 function renderProducts(){
-  const q=$("productSearch").value.trim().toLowerCase(), list=productCache.filter(p=>String(p.name||"").toLowerCase().includes(q));
-  $("productsList").innerHTML=list.length?list.map(p=>`<div class="item row">${p.imageData?`<img src="${p.imageData}" alt="">`:""}<div><b>${esc(p.name)}</b><div class="muted">${money(p.finalPrice??p.price)} | موجودی: ${Number(p.stock||0).toLocaleString("fa-IR")}</div></div><button data-edit="${esc(p.id)}" class="secondary">ویرایش</button><button data-del="${esc(p.id)}" class="danger">حذف</button></div>`).join(""):"محصولی پیدا نشد.";
+  const q=$("productSearch").value.trim().toLowerCase(), list=productCache.filter(p=>String(p.name||"").toLowerCase().includes(q));const aiSelect=$("aiProduct");if(aiSelect){const selected=aiSelect.value;aiSelect.innerHTML='<option value="">انتخاب محصول</option>'+productCache.map(p=>'<option value="'+esc(p.id)+'">'+esc(p.name)+'</option>').join("");aiSelect.value=selected;}
+  $("productsList").innerHTML=list.length?list.map(p=>`<div class="item row">${(p.imageData||p.imageUrl)?`<img src="${p.imageData||p.imageUrl}" alt="">`:""}<div><b>${esc(p.name)}</b><div class="muted">${money(p.finalPrice??p.price)} | موجودی: ${Number(p.stock||0).toLocaleString("fa-IR")}</div></div><button data-edit="${esc(p.id)}" class="secondary">ویرایش</button><button data-del="${esc(p.id)}" class="danger">حذف</button></div>`).join(""):"محصولی پیدا نشد.";
   $("productsList").querySelectorAll("[data-edit]").forEach(b=>b.onclick=()=>{
     const p=productCache.find(x=>x.id===b.dataset.edit);if(!p)return;
     $("editProductId").value=p.id;$("name").value=p.name||"";$("description").value=p.description||"";$("price").value=p.price||"";$("discount").value=p.finalPrice&&p.finalPrice!==p.price?p.finalPrice:"";$("stock").value=p.stock??0;$("installmentPrice").value=p.installmentPrice??"";$("modelUrl").value=p.modelUrl||"";$("category").value=p.category||"accessory";
@@ -243,3 +244,25 @@ $("restoreBackup").onclick=async()=>{
     msg("backupMessage","بازیابی انجام شد. صفحه را تازه‌سازی کن.");
   }catch(e){msg("backupMessage",e.message||"بازیابی ناموفق بود.");}
 };
+
+let generatedAiProductId="";
+$("generateAiImage")?.addEventListener("click",async()=>{
+ const productId=$("aiProduct").value,prompt=$("aiPrompt").value.trim(),btn=$("generateAiImage");
+ if(!productId||prompt.length<5){msg("aiImageMessage","محصول را انتخاب کن و توضیح تصویر را کامل‌تر بنویس.");return;}
+ btn.disabled=true;msg("aiImageMessage","در حال ساخت تصویر؛ ممکن است کمی طول بکشد…");
+ try{
+  const call=httpsCallable(functions,"generateEloraImage");
+  const result=await call({productId,prompt});
+  generatedAiImageUrl=result.data.imageUrl;generatedAiProductId=productId;
+  $("aiImagePreview").src=generatedAiImageUrl;$("aiImagePreview").classList.remove("hidden");
+  $("applyAiImage").disabled=false;msg("aiImageMessage","تصویر آماده شد. قبل از ثبت، پیش‌نمایش را بررسی کن.");
+ }catch(e){console.error(e);msg("aiImageMessage","ساخت تصویر انجام نشد. ابتدا بک‌اند هوش مصنوعی و کلید امن سرویس باید فعال شوند.");}
+ finally{btn.disabled=false;}
+});
+$("applyAiImage")?.addEventListener("click",async()=>{
+ if(!generatedAiImageUrl||!generatedAiProductId)return;
+ const btn=$("applyAiImage");btn.disabled=true;
+ try{await updateDoc(doc(db,"products",generatedAiProductId),{imageUrl:generatedAiImageUrl,updatedAt:serverTimestamp()});msg("aiImageMessage","تصویر برای محصول ذخیره شد.");generatedAiImageUrl="";generatedAiProductId="";$("aiImagePreview").classList.add("hidden");await loadProducts();}
+ catch(e){console.error(e);msg("aiImageMessage","ذخیره تصویر ناموفق بود؛ دسترسی مدیر و Storage را بررسی کن.");}
+ finally{btn.disabled=false;}
+});
