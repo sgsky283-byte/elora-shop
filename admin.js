@@ -1,3 +1,4 @@
+
 import { db, auth } from "./firebase-config.js";
 
 import {
@@ -19,107 +20,141 @@ const ADMIN_UID = "Y9dWnm02zkay2LFVtcPYgZcBGG63";
 const $ = id => document.getElementById(id);
 
 function showLogin() {
-  $("login").classList.remove("hidden");
-  $("dashboard").classList.add("hidden");
+  $("login").style.display = "block";
+  $("dashboard").style.display = "none";
 }
 
 function showDashboard() {
-  $("login").classList.add("hidden");
-  $("dashboard").classList.remove("hidden");
-  loadProducts();
+  $("login").style.display = "none";
+  $("dashboard").style.display = "block";
 }
 
-// نمایش خطاهای احتمالی
-window.addEventListener("error", event => {
-  const message = $("loginMessage");
-  if (message) {
-    message.textContent = "خطای سایت: " + event.message;
-  }
-});
+// فشرده‌سازی عکس برای ذخیره رایگان در Firestore
+async function compressImage(file) {
+  if (!file) return "";
 
-window.addEventListener("unhandledrejection", event => {
-  const message = $("loginMessage");
-  if (message) {
-    message.textContent = "خطای ارتباط: " +
-      (event.reason?.message || "خطای ناشناخته");
+  if (!file.type.startsWith("image/")) {
+    throw new Error("لطفاً یک عکس انتخاب کن.");
   }
-});
 
-// ورود مدیر
+  const image = new Image();
+  const url = URL.createObjectURL(file);
+
+  try {
+    await new Promise((resolve, reject) => {
+      image.onload = resolve;
+      image.onerror = reject;
+      image.src = url;
+    });
+
+    const canvas = document.createElement("canvas");
+
+    let width = image.width;
+    let height = image.height;
+    const maxSize = 900;
+
+    if (width > maxSize || height > maxSize) {
+      const ratio = Math.min(maxSize / width, maxSize / height);
+      width = Math.round(width * ratio);
+      height = Math.round(height * ratio);
+    }
+
+    canvas.width = width;
+    canvas.height = height;
+
+    const context = canvas.getContext("2d");
+    context.drawImage(image, 0, 0, width, height);
+
+    let quality = 0.65;
+    let result = canvas.toDataURL("image/jpeg", quality);
+
+    while (result.length > 650000 && quality > 0.25) {
+      quality -= 0.1;
+      result = canvas.toDataURL("image/jpeg", quality);
+    }
+
+    if (result.length > 650000) {
+      throw new Error("حجم عکس هنوز زیاد است. عکس کوچک‌تری انتخاب کن.");
+    }
+
+    return result;
+
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
+// ورود ادمین
 $("loginBtn").addEventListener("click", async () => {
-  const button = $("loginBtn");
-  const message = $("loginMessage");
-
-  button.disabled = true;
-  message.textContent = "در حال ورود...";
+  const email = $("email").value.trim();
+  const password = $("password").value;
 
   try {
     const result = await signInWithEmailAndPassword(
       auth,
-      $("email").value.trim(),
-      $("password").value
+      email,
+      password
     );
 
     if (result.user.uid !== ADMIN_UID) {
       await signOut(auth);
-      message.textContent = "این حساب اجازه مدیریت ندارد.";
-      showLogin();
+      $("loginMessage").textContent = "دسترسی غیرمجاز!";
       return;
     }
 
-    message.textContent = "ورود موفق بود.";
     showDashboard();
+    await loadProducts();
 
   } catch (error) {
-    console.error(error);
-    message.textContent =
-      "ورود ناموفق بود: " + error.code;
-    showLogin();
-
-  } finally {
-    button.disabled = false;
+    $("loginMessage").textContent = "ایمیل یا رمز عبور اشتباه است.";
   }
 });
 
 // خروج
 $("logout").addEventListener("click", async () => {
-  try {
-    await signOut(auth);
-    showLogin();
-    $("loginMessage").textContent = "از حساب خارج شدی.";
-  } catch (error) {
-    alert("خطا در خروج از حساب");
-  }
+  await signOut(auth);
+  showLogin();
 });
 
 // ثبت محصول
-$("saveProduct").addEventListener("click", saveProduct);
-
-async function saveProduct() {
+$("saveProduct").addEventListener("click", async () => {
   const name = $("name").value.trim();
   const description = $("description").value.trim();
   const price = Number($("price").value);
   const salePrice = Number($("discount").value || price);
   const stock = Number($("stock").value);
   const category = $("category").value;
+  const photoFile = $("photo").files[0];
 
-  if (
-    !name ||
-    !Number.isSafeInteger(price) || price <= 0 ||
-    !Number.isSafeInteger(salePrice) ||
-    salePrice <= 0 || salePrice > price ||
-    !Number.isSafeInteger(stock) || stock < 0
-  ) {
-    $("saveMessage").textContent =
-      "اطلاعات محصول یا قیمت‌ها را بررسی کن.";
+  const message = $("saveMessage");
+  const button = $("saveProduct");
+
+  if (!name || !price || price <= 0) {
+    message.textContent = "نام و قیمت معتبر وارد کن.";
     return;
   }
 
-  const button = $("saveProduct");
+  if (salePrice <= 0 || salePrice > price) {
+    message.textContent = "قیمت فروش باید معتبر و کمتر یا مساوی قیمت اصلی باشد.";
+    return;
+  }
+
+  if (!Number.isInteger(stock) || stock < 0) {
+    message.textContent = "موجودی معتبر وارد کن.";
+    return;
+  }
+
+  if (!photoFile) {
+    message.textContent = "لطفاً عکس محصول را انتخاب کن.";
+    return;
+  }
+
   button.disabled = true;
-  $("saveMessage").textContent = "در حال ثبت محصول...";
+  message.textContent = "در حال آماده‌سازی عکس و ثبت محصول...";
 
   try {
+    const imageData = await compressImage(photoFile);
+
     await addDoc(collection(db, "products"), {
       name,
       description,
@@ -128,93 +163,97 @@ async function saveProduct() {
       finalPrice: salePrice,
       stock,
       category,
+      imageData,
       createdAt: serverTimestamp()
     });
 
-    $("saveMessage").textContent = "محصول با موفقیت ثبت شد.";
+    message.textContent = "محصول با موفقیت ثبت شد.";
 
     $("name").value = "";
     $("description").value = "";
     $("price").value = "";
     $("discount").value = "";
     $("stock").value = "";
+    $("photo").value = "";
 
     await loadProducts();
 
   } catch (error) {
-    console.error(error);
-    $("saveMessage").textContent =
-      "ثبت ناموفق بود: " + error.code;
-
+    message.textContent = error.message || "خطا در ثبت محصول.";
   } finally {
     button.disabled = false;
   }
+});
+
+// جلوگیری از نمایش کد HTML واردشده در نام محصول
+function escapeHTML(value) {
+  return String(value ?? "").replace(/[&<>"']/g, char => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#039;"
+  })[char]);
 }
 
-// دریافت محصولات
+// نمایش محصولات
 async function loadProducts() {
   const list = $("productsList");
-  list.textContent = "در حال بارگذاری...";
+  list.innerHTML = "در حال بارگذاری...";
 
   try {
     const snapshot = await getDocs(collection(db, "products"));
 
-    list.replaceChildren();
-
-    $("productCount").textContent =
-      snapshot.size.toLocaleString("fa-IR");
+    $("productCount").textContent = snapshot.size;
 
     if (snapshot.empty) {
-      list.textContent = "هنوز محصولی ثبت نشده است.";
+      list.innerHTML = "هنوز محصولی ثبت نشده است.";
       return;
     }
 
-    snapshot.forEach(item => {
-      const product = item.data();
+    list.innerHTML = "";
 
-      const card = document.createElement("div");
-      card.className = "product";
+    snapshot.forEach(productDoc => {
+      const product = productDoc.data();
+      const id = productDoc.id;
 
-      const title = document.createElement("h3");
-      title.textContent = product.name || "محصول ELORA";
+      const item = document.createElement("div");
+      item.style.cssText =
+        "background:#f5f0e7;padding:12px;margin:10px 0;border-radius:12px;";
 
-      const details = document.createElement("p");
-      details.textContent =
-        Number(product.finalPrice ?? product.price)
-          .toLocaleString("fa-IR") + " تومان";
+      item.innerHTML = `
+        ${product.imageData
+          ? `<img src="${product.imageData}" alt=""
+              style="width:100px;height:100px;object-fit:cover;border-radius:10px;">`
+          : ""}
+        <h3>${escapeHTML(product.name)}</h3>
+        <p>قیمت: ${Number(product.finalPrice ?? product.price).toLocaleString("fa-IR")}</p>
+        <p>موجودی: ${Number(product.stock || 0).toLocaleString("fa-IR")}</p>
+        <button data-delete="${escapeHTML(id)}"
+          style="background:#8b3434;color:white;padding:8px 14px;border:0;border-radius:8px;">
+          حذف محصول
+        </button>
+      `;
 
-      const stock = document.createElement("p");
-      stock.textContent =
-        "موجودی: " + Number(product.stock || 0)
-          .toLocaleString("fa-IR");
+      list.appendChild(item);
+    });
 
-      const remove = document.createElement("button");
-      remove.className = "secondary";
-      remove.textContent = "حذف محصول";
-
-      remove.addEventListener("click", async () => {
+    list.querySelectorAll("[data-delete]").forEach(button => {
+      button.addEventListener("click", async () => {
         if (!confirm("این محصول حذف شود؟")) return;
 
         try {
-          await deleteDoc(doc(db, "products", item.id));
+          await deleteDoc(doc(db, "products", button.dataset.delete));
           await loadProducts();
         } catch (error) {
-          alert("حذف محصول ناموفق بود.");
-          console.error(error);
+          alert("حذف محصول انجام نشد.");
         }
       });
-
-      card.append(title, details, stock, remove);
-      list.append(card);
     });
 
   } catch (error) {
-    console.error(error);
-    list.textContent =
-      "خطا در دریافت محصولات: " + error.code;
+    list.textContent = "خطا در دریافت محصولات.";
   }
 }
 
-// در شروع، فرم ورود نمایش داده شود
 showLogin();
-$("loginMessage").textContent = "برای ورود، اطلاعات مدیر را وارد کن.";
