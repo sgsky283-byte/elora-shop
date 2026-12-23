@@ -52,7 +52,13 @@ function renderProducts(query = "") {
     price.className = "price";
     const finalPrice = product.finalPrice ?? product.price ?? 0;
     price.textContent = formatPrice(finalPrice);
-    card.append(title, description, price);
+    const installment = document.createElement("p");
+    installment.className = "installment-price";
+    installment.textContent = "هر قسط: " + formatPrice(Number(finalPrice) / 4);
+    const installmentNote = document.createElement("span");
+    installmentNote.className = "installment-note";
+    installmentNote.textContent = "۴ قسط مساوی · بدون افزایش قیمت";
+    card.append(title, description, price, installment, installmentNote);
     grid.appendChild(card);
   });
 }
