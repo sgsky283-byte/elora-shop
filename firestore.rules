@@ -76,6 +76,7 @@ service cloud.firestore {
       allow read: if admin() || (request.auth != null && request.auth.uid == id);
       allow create: if admin() || (request.auth != null && request.auth.uid == id
         && request.resource.data.uid == id
+        && (!("phone" in request.resource.data) || request.resource.data.phone.matches("^09[0-9]{9}$"))
         && request.resource.data.keys().hasOnly(['uid', 'name', 'email', 'phone', 'createdAt']));
       allow update: if admin() || (request.auth != null && request.auth.uid == id
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'phone', 'address', 'updatedAt']));
