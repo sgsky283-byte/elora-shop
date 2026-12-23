@@ -1,9 +1,13 @@
-name: Validate ELORA
+name: Validate and Deploy ELORA
 on:
   push:
     branches: [elora-new]
   pull_request:
     branches: [elora-new]
+permissions:
+  contents: read
+  pages: write
+  id-token: write
 jobs:
   syntax:
     runs-on: ubuntu-latest
@@ -18,3 +22,22 @@ jobs:
             echo "Checking $file"
             node --check "$file"
           done
+  deploy:
+    if: github.event_name == 'push'
+    needs: syntax
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Configure Pages
+        uses: actions/configure-pages@v5
+      - name: Upload site
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: .
+      - name: Deploy
+        id: deployment
+        uses: actions/deploy-pages@v4
