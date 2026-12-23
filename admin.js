@@ -114,7 +114,9 @@ $("loginBtn").addEventListener("click",async()=>{
     await openAdmin();
   }catch(e){
     console.error("ELORA login:",e);
-    msg("loginMessage","ورود ناموفق بود؛ ایمیل و رمز را بررسی کن.");
+    const code=e?.code?(" ("+e.code+")"):"";
+    const detail=e?.code==="auth/invalid-credential"?"اطلاعات ورود درست نیست؛ ایمیل و رمز را بررسی کن.":e?.code==="auth/user-not-found"?"این ایمیل در Firebase ثبت نشده است.":e?.code==="auth/wrong-password"?"رمز عبور اشتباه است.":e?.code==="auth/too-many-requests"?"تلاش‌های زیاد انجام شده؛ کمی صبر کن و دوباره امتحان کن.":e?.code==="auth/unauthorized-domain"?"دامنه سایت در تنظیمات مجاز Firebase ثبت نشده است.":e?.message||"ورود انجام نشد.";
+    msg("loginMessage",detail+code);
   }finally{btn.disabled=false;}
 });
 $("logout").addEventListener("click",()=>signOut(auth));
