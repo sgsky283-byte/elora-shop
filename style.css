@@ -160,3 +160,54 @@ button:disabled,input:disabled,select:disabled{opacity:.65}
  input,select,textarea{background-color:#fffdf8!important;color:#202b26!important}
  .site-header,.mobile-nav,.nav-drawer,.cart-drawer,.modal,.account-panel,.admin-card{background-color:#fbfaf6!important;color:#202b26!important}
 }
+
+
+/* ELORA Motion Studio — lightweight, responsive and accessible */
+:root{--motion-ease:cubic-bezier(.22,.75,.22,1)}
+html{scroll-padding-top:96px}
+body{overflow-x:hidden}
+.site-header{transition:box-shadow .35s var(--motion-ease),background .35s var(--motion-ease)}
+.site-header.is-scrolled{box-shadow:0 12px 35px #26332812}
+.motion-progress{position:fixed;z-index:100;top:0;right:0;width:100%;height:2px;pointer-events:none;background:transparent}
+.motion-progress span{display:block;width:0;height:100%;background:linear-gradient(90deg,#b79a5b,#53634a);transform-origin:right;will-change:width}
+.motion-top{position:fixed;z-index:35;left:22px;bottom:22px;width:42px;height:42px;border:1px solid #b79a5b;background:#fbfaf6;color:#263328;box-shadow:0 8px 24px #26332818;display:grid;place-items:center;font-size:19px;opacity:0;visibility:hidden;transform:translateY(12px);transition:opacity .25s,transform .25s,visibility .25s}
+.motion-top.visible{opacity:1;visibility:visible;transform:translateY(0)}
+.motion-reveal{opacity:0;transform:translate3d(0,24px,0);transition:opacity .7s var(--motion-ease),transform .7s var(--motion-ease);transition-delay:var(--motion-delay,0ms)}
+.motion-reveal.is-visible{opacity:1;transform:translate3d(0,0,0)}
+.motion-reveal[data-motion="fade"]{transform:none;filter:blur(5px);transition:opacity .75s,filter .75s}
+.motion-reveal[data-motion="fade"].is-visible{filter:blur(0)}
+.motion-reveal[data-motion="left"]{transform:translate3d(-28px,0,0)}
+.motion-reveal[data-motion="left"].is-visible{transform:translate3d(0,0,0)}
+.motion-reveal[data-motion="right"]{transform:translate3d(28px,0,0)}
+.motion-reveal[data-motion="right"].is-visible{transform:translate3d(0,0,0)}
+.product-card,.category-tile,.editorial-art,.hero-card,.primary-btn,.cart-button{transform-style:preserve-3d;backface-visibility:hidden}
+.product-card{transition:transform .4s var(--motion-ease),box-shadow .4s var(--motion-ease)}
+.product-card:hover{transform:translateY(-7px);box-shadow:0 22px 48px #26332812}
+.product-photo img{transition:transform .8s var(--motion-ease),filter .5s}
+.product-card:hover .product-photo img{transform:scale(1.045);filter:saturate(1.04)}
+.category-tile{transition:transform .35s var(--motion-ease),box-shadow .35s,border-color .35s}
+.category-tile:hover{transform:translateY(-5px);box-shadow:0 15px 35px #26332812;border-color:#b79a5b}
+.hero-copy .eyebrow{animation:elora-rise .7s .05s both}
+.hero h1{animation:elora-rise .8s .13s both}
+.hero-copy>p{animation:elora-rise .8s .22s both}
+.hero-actions{animation:elora-rise .8s .3s both}
+.hero-note{animation:elora-fade 1s .45s both}
+.hero-art{perspective:1000px}
+.hero-card{transform-origin:center;will-change:transform}
+.editorial-ring{will-change:transform}
+.site-header .brand-mark{transition:transform .45s var(--motion-ease),background .3s}
+.site-header .brand:hover .brand-mark{transform:rotate(-8deg) scale(1.06);background:#53634a0d}
+button,a{ -webkit-tap-highlight-color:transparent}
+@media(hover:hover) and (pointer:fine){
+ .product-card:hover .product-info h3{color:#53634a}
+ .primary-btn:hover,.cart-button:hover{box-shadow:0 10px 24px #26332820}
+}
+@media(max-width:650px){
+ .motion-top{left:14px;bottom:14px;width:38px;height:38px}
+ .motion-reveal{transform:translate3d(0,16px,0);transition-duration:.55s}
+ .hero-card{animation:elora-float 6s ease-in-out infinite}
+}
+@media(prefers-reduced-motion:reduce){
+ .motion-progress,.motion-top{display:none!important}
+ .motion-reveal,.motion-reveal[data-motion="fade"],.motion-reveal[data-motion="left"],.motion-reveal[data-motion="right"]{opacity:1!important;filter:none!important;transform:none!important;transition:none!important}
+}
