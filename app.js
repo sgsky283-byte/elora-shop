@@ -1,4 +1,4 @@
-import {db,auth} from "./firebase-config.js";
+import {db,auth} from "./firebase-config.js";\nimport {onAuthStateChanged} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
 import {collection,getDocs,addDoc,doc,getDoc,query,where,writeBatch} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
 const $=id=>document.getElementById(id);const toman=n=>Number(n||0).toLocaleString("fa-IR")+" تومان";
 let products=[],cart=JSON.parse(localStorage.getItem("elora-cart")||"[]"),coupon=null,discount=0,storeSettings={shippingFee:0,freeShippingThreshold:0,cardNumber:"5022291602874214",cardHolder:"اشرف دهقان"};
@@ -26,4 +26,5 @@ $("couponApply").onclick=async()=>{const code=$("couponInput").value.trim().toUp
 $("searchToggle").onclick=()=>{$("searchInput").focus();$("allProducts").scrollIntoView({behavior:"smooth"})};$("menuToggle").onclick=()=>$("mobileNav").classList.toggle("hidden");$("searchInput").oninput=renderProducts;$("categoryFilter").onchange=renderProducts;$("sortFilter").onchange=renderProducts;$("minPrice").oninput=renderProducts;$("maxPrice").oninput=renderProducts;$("isGift").onchange=()=>$("giftFields").classList.toggle("hidden",!$("isGift").checked);
 document.querySelectorAll("[data-category]").forEach(b=>b.onclick=()=>{$("categoryFilter").value=b.dataset.category;renderProducts();$("allProducts").scrollIntoView({behavior:"smooth"})});
 $("newsletterForm").onsubmit=e=>{e.preventDefault();toast("درخواست عضویت ثبت شد؛ فعال‌سازی پیامک در مرحله بعد انجام می‌شود.");e.target.reset()};
+onAuthStateChanged(auth,async user=>{if(!user)return;try{const s=await getDoc(doc(db,"customers",user.uid));if(!s.exists())return;const d=s.data();if(!$("customerName").value)$("customerName").value=d.name||user.displayName||"";if(!$("customerPhone").value)$("customerPhone").value=d.phone||"";if(!$("customerAddress").value)$("customerAddress").value=d.address||""}catch(e){console.warn("Saved address unavailable",e)}});
 loadProducts();loadStoreSettings();loadCampaignBanners();loadPageContent();renderCart();
