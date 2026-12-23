@@ -24,7 +24,21 @@ async function uploadMediaFile(file,kind){
  return result.url;
 }
 function show(user){$("loginPanel").classList.toggle("hidden",!!user);$("dashboard").classList.toggle("hidden",!user)}
-$("loginBtn").onclick=async()=>{try{const r=await signInWithEmailAndPassword(auth,$("email").value.trim(),$("password").value);if(r.user.uid!==ADMIN_UID){await signOut(auth);throw Error("این حساب مدیر اصلی نیست.")}$("loginMessage").textContent="ورود موفق."}catch(e){$("loginMessage").textContent=e.message||"ورود ناموفق بود."}};
+$("loginBtn").type="button";
+$("loginBtn").onclick=async()=>{
+ const button=$("loginBtn"),message=$("loginMessage");
+ button.disabled=true;button.textContent="در حال بررسی…";message.textContent="در حال اتصال به سرویس ورود…";
+ try{
+  const email=$("email").value.trim(),password=$("password").value;
+  if(!email||!password)throw Error("ایمیل و رمز عبور را وارد کن.");
+  const r=await signInWithEmailAndPassword(auth,email,password);
+  if(r.user.uid!==ADMIN_UID){await signOut(auth);throw Error("این حساب مدیر اصلی ELORA نیست؛ ورود رد شد.");}
+  message.textContent="ورود موفق؛ در حال بازکردن پنل…";
+ }catch(e){
+  const messages={"auth/invalid-credential":"ایمیل یا رمز عبور اشتباه است.","auth/user-not-found":"این ایمیل در Firebase ثبت نشده است.","auth/wrong-password":"رمز عبور اشتباه است.","auth/invalid-email":"فرمت ایمیل معتبر نیست.","auth/network-request-failed":"اتصال اینترنت یا دسترسی به Firebase مشکل دارد.","auth/too-many-requests":"تلاش‌های ورود زیاد بوده؛ کمی بعد دوباره امتحان کن.","auth/unauthorized-domain":"دامنه سایت در Firebase مجاز نشده است."};
+  message.textContent=messages[e.code]||("ورود ناموفق: "+(e.message||e.code||"خطای ناشناخته"));
+ }finally{button.disabled=false;button.textContent="ورود به پنل";}
+};
 $("logoutBtn").onclick=()=>signOut(auth);
 onAuthStateChanged(auth,async u=>{const isAdmin=u?.uid===ADMIN_UID;show(isAdmin?u:null);if(isAdmin){await Promise.allSettled([loadProducts(),loadOrders(),loadLoyaltySettings(),loadShippingSettings(),loadCoupons(),loadBanners(),loadPages(),loadSupportTickets(),loadReviewQueue(),loadStockAlerts()])}});
 async function loadProducts(){try{const s=await getDocs(collection(db,"products"));products=s.docs.map(d=>({id:d.id,...d.data()}));$("metricProducts").textContent=products.length.toLocaleString("fa-IR");$("products").innerHTML=products.map(p=>`<div class="admin-item">${p.imageUrl?`<img src="${esc(p.imageUrl)}" alt="">`:""}<span>${esc(p.name)} · ${money(p.finalPrice??p.price)} · ${p.stockQty===null||p.stockQty===undefined?"موجودی نامحدود":p.stockQty===0?"ناموجود":"موجودی: "+p.stockQty}</span><span><button data-edit="${p.id}">ویرایش</button> <button class="danger" data-del="${p.id}">حذف</button></span></div>`).join("")||"محصولی ثبت نشده است.";
@@ -113,3 +127,5 @@ $("savePages").onclick=async()=>{try{await setDoc(doc(db,"pages","siteContent"),
 
 async function loadStockAlerts(){try{const s=await getDocs(collection(db,"stockAlerts"));const rows=s.docs.map(d=>({id:d.id,...d.data()}));$("stockAlerts").innerHTML=rows.length?rows.map(x=>'<div class="admin-item"><span>'+esc(x.productName||x.productId)+' · '+esc(x.email||"بدون ایمیل")+' · '+dateText(x.createdAt)+'</span><button class="danger" data-stock-delete="'+esc(x.id)+'">حذف</button></div>').join(""):"درخواستی ثبت نشده است.";document.querySelectorAll("[data-stock-delete]").forEach(b=>b.onclick=async()=>{await deleteDoc(doc(db,"stockAlerts",b.dataset.stockDelete));loadStockAlerts()})}catch(e){$("stockAlerts").textContent="دریافت درخواست‌ها ناموفق بود: "+e.message}}
 $("refreshStockAlerts").onclick=loadStockAlerts;
+
+window.__eloraAdminReady=true;
