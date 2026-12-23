@@ -1,6 +1,7 @@
-import { db, auth } from "./firebase-config.js";
+import { db, auth, storage } from "./firebase-config.js";
 import { collection, addDoc, getDocs, deleteDoc, doc, serverTimestamp, updateDoc, setDoc } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
 import { signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
+import { ref as storageRef, uploadBytesResumable, getDownloadURL } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-storage.js";
 
 const ADMIN_UID = "Y9dWnm02zkay2LFVtcPYgZcBGG63";
 const $ = id => document.getElementById(id);
@@ -42,19 +43,24 @@ function tab(name){
 }
 document.querySelectorAll("#nav button").forEach(b=>b.addEventListener("click",()=>tab(b.dataset.tab)));
 
-async function compressImage(file){
-  if(!file) return "";
-  if(!file.type.startsWith("image/")) throw new Error("فایل انتخاب‌شده عکس نیست.");
+async function imageBlob(file){
+  if(!file || !file.type.startsWith("image/")) throw new Error("فایل انتخاب‌شده عکس معتبر نیست.");
   const url=URL.createObjectURL(file), img=new Image();
   try{
     await new Promise((res,rej)=>{img.onload=res;img.onerror=rej;img.src=url;});
-    let w=img.width,h=img.height,scale=Math.min(900/w,900/h,1);w=Math.round(w*scale);h=Math.round(h*scale);
+    const scale=Math.min(1600/img.width,1600/img.height,1),w=Math.round(img.width*scale),h=Math.round(img.height*scale);
     const c=document.createElement("canvas");c.width=w;c.height=h;c.getContext("2d").drawImage(img,0,0,w,h);
-    let q=.68,data=c.toDataURL("image/jpeg",q);
-    while(data.length>650000&&q>.28){q-=.08;data=c.toDataURL("image/jpeg",q);}
-    if(data.length>650000) throw new Error("عکس بزرگ است؛ عکس کم‌حجم‌تری انتخاب کن.");
-    return data;
+    return await new Promise((res,rej)=>c.toBlob(b=>b?res(b):rej(new Error("آماده‌سازی عکس ناموفق بود.")),"image/jpeg",.82));
   }finally{URL.revokeObjectURL(url);}
+}
+function uploadToStorage(path,file,contentType,onProgress){
+  return new Promise((resolve,reject)=>{
+    const task=uploadBytesResumable(storageRef(storage,path),file,{contentType:contentType||file.type});
+    task.on("state_changed",snap=>{
+      const percent=Math.round(snap.bytesTransferred/snap.totalBytes*100);
+      onProgress?.(percent);
+    },reject,async()=>{try{resolve(await getDownloadURL(task.snapshot.ref));}catch(e){reject(e);}});
+  });
 }
 
 async function openAdmin(){
@@ -117,21 +123,31 @@ async function refreshDashboard(){
 }
 
 function resetProductForm(){
-  ["editProductId","name","description","price","discount","stock","installmentPrice","modelUrl","photo"].forEach(id=>$(id).value="");
+  ["editProductId","name","description","price","discount","stock","installmentPrice","modelUrl","photo","modelFile"].forEach(id=>$(id).value="");
   $("productFormTitle").textContent="ثبت محصول جدید";$("saveProduct").textContent="ذخیره محصول";
   $("cancelEdit").classList.add("hidden");
 }
 $("cancelEdit").addEventListener("click",resetProductForm);
 $("saveProduct").addEventListener("click",async()=>{
   const id=$("editProductId").value, name=$("name").value.trim(), description=$("description").value.trim();
-  const price=Number($("price").value), sale=Number($("discount").value||price), stock=Number($("stock").value), installmentPrice=Number($("installmentPrice").value||0), modelUrl=$("modelUrl").value.trim(), category=$("category").value, file=$("photo").files[0];
+  const price=Number($("price").value), sale=Number($("discount").value||price), stock=Number($("stock").value), installmentPrice=Number($("installmentPrice").value||0), modelUrl=$("modelUrl").value.trim(), category=$("category").value, file=$("photo").files[0], modelFile=$("modelFile")?.files[0];
   const btn=$("saveProduct");
-  if(!name||!Number.isFinite(price)||price<=0||!Number.isInteger(stock)||stock<0||sale<=0||sale>price||installmentPrice<0||!Number.isFinite(installmentPrice)|| (modelUrl&&!/^https:\/\//i.test(modelUrl))){msg("saveMessage","اطلاعات را بررسی کن: نام، قیمت اصلی، قیمت فروش و موجودی الزامی و معتبرند.");return;}
-  if(!id&&!file){msg("saveMessage","برای محصول جدید حتماً عکس اصلی انتخاب کن.");return;}
-  btn.disabled=true;msg("saveMessage","در حال ذخیره محصول… لطفاً صفحه را نبند.");
+  if(!name||!Number.isFinite(price)||price<=0||!Number.isInteger(stock)||stock<0||sale<=0||sale>price||installmentPrice<0||!Number.isFinite(installmentPrice)||(modelUrl&&!/^https:\/\//i.test(modelUrl))){msg("saveMessage","اطلاعات محصول را بررسی کن؛ قیمت و موجودی باید معتبر باشند.");return;}
+  if(!id&&!file){msg("saveMessage","برای محصول جدید عکس اصلی انتخاب کن.");return;}
+  if(modelFile&&!/\.glb$/i.test(modelFile.name)){msg("saveMessage","برای مدل سه‌بعدی فعلاً فقط فایل یکپارچه GLB انتخاب کن.");return;}
+  btn.disabled=true;
   try{
     const data={name,description,price,discount:price-sale,finalPrice:sale,installmentPrice,modelUrl,stock,category,updatedAt:serverTimestamp()};
-    if(file)data.imageData=await compressImage(file);
+    if(file){
+      msg("saveMessage","در حال آماده‌سازی عکس…");
+      const blob=await imageBlob(file), path="products/"+auth.currentUser.uid+"/"+Date.now()+"-"+Math.random().toString(36).slice(2)+".jpg";
+      data.imageUrl=await uploadToStorage(path,blob,"image/jpeg",p=>msg("saveMessage","در حال بارگذاری عکس محصول: "+p+"٪"));
+      msg("saveMessage","عکس بارگذاری شد؛ در حال ذخیره اطلاعات محصول…");
+    }
+    if(modelFile){
+      const path="models/"+auth.currentUser.uid+"/"+Date.now()+"-"+modelFile.name.replace(/[^a-zA-Z0-9._-]/g,"_");
+      data.modelUrl=await uploadToStorage(path,modelFile,"model/gltf-binary",p=>msg("saveMessage","در حال بارگذاری مدل سه‌بعدی: "+p+"٪"));
+    }
     if(id) await updateDoc(doc(db,"products",id),data);
     else {data.createdAt=serverTimestamp();await addDoc(collection(db,"products"),data);}
     msg("saveMessage",id?"محصول ویرایش شد.":"محصول با موفقیت ثبت شد.");
@@ -139,7 +155,7 @@ $("saveProduct").addEventListener("click",async()=>{
   }catch(e){
     console.error("ELORA product save:",e);
     const code=e?.code?(" ("+e.code+")"):"";
-    msg("saveMessage",(e?.message||"ذخیره انجام نشد.")+code);
+    msg("saveMessage",(e?.message||"ذخیره انجام نشد.")+code+"؛ قوانین Firebase Storage را بررسی کن.");
   }finally{btn.disabled=false;}
 });
 
