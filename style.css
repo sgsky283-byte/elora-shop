@@ -10,3 +10,5 @@
 .variant-picker{display:grid;gap:8px;max-width:320px;margin:18px 0;color:var(--deep);font-size:12px}.variant-picker select{padding:12px;border:1px solid var(--line);background:#fff;color:var(--ink)}.account-form textarea{width:100%;padding:12px;border:1px solid var(--line);background:#fff;font:inherit;resize:vertical}
 
 model-viewer{width:100%;height:100%;min-height:320px;background:var(--ivory);--poster-color:transparent}.detail-image model-viewer{display:block;width:100%;height:100%;min-height:420px}
+
+.stock-state{display:block;color:#6b765d;font-size:11px;margin:7px 0}.stock-alert-form{display:grid;gap:10px;margin:16px 0;padding:14px;background:#f5f2e9;border:1px solid #e1d8c4}.stock-alert-form label{display:grid;gap:8px;font-size:12px}.stock-alert-form input{padding:11px;border:1px solid #d8d1c2;background:#fff}
