@@ -1,4 +1,3 @@
-
 import { db, auth } from "./firebase-config.js";
 
 import {
@@ -12,7 +11,6 @@ import {
 
 import {
   signInWithEmailAndPassword,
-  onAuthStateChanged,
   signOut
 } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
 
@@ -31,8 +29,29 @@ function showDashboard() {
   loadProducts();
 }
 
+// نمایش خطاهای احتمالی
+window.addEventListener("error", event => {
+  const message = $("loginMessage");
+  if (message) {
+    message.textContent = "خطای سایت: " + event.message;
+  }
+});
+
+window.addEventListener("unhandledrejection", event => {
+  const message = $("loginMessage");
+  if (message) {
+    message.textContent = "خطای ارتباط: " +
+      (event.reason?.message || "خطای ناشناخته");
+  }
+});
+
+// ورود مدیر
 $("loginBtn").addEventListener("click", async () => {
-  $("loginMessage").textContent = "در حال ورود...";
+  const button = $("loginBtn");
+  const message = $("loginMessage");
+
+  button.disabled = true;
+  message.textContent = "در حال ورود...";
 
   try {
     const result = await signInWithEmailAndPassword(
@@ -43,56 +62,61 @@ $("loginBtn").addEventListener("click", async () => {
 
     if (result.user.uid !== ADMIN_UID) {
       await signOut(auth);
-      $("loginMessage").textContent = "این حساب اجازه مدیریت ندارد.";
+      message.textContent = "این حساب اجازه مدیریت ندارد.";
       showLogin();
       return;
     }
 
-    $("loginMessage").textContent = "ورود موفق بود.";
+    message.textContent = "ورود موفق بود.";
     showDashboard();
 
   } catch (error) {
     console.error(error);
-    $("loginMessage").textContent = "ایمیل یا رمز عبور اشتباه است.";
+    message.textContent =
+      "ورود ناموفق بود: " + error.code;
     showLogin();
+
+  } finally {
+    button.disabled = false;
   }
 });
 
-onAuthStateChanged(auth, user => {
-  if (user && user.uid === ADMIN_UID) {
-    showDashboard();
-  } else {
-    showLogin();
-  }
-});
-
+// خروج
 $("logout").addEventListener("click", async () => {
-  await signOut(auth);
-  showLogin();
+  try {
+    await signOut(auth);
+    showLogin();
+    $("loginMessage").textContent = "از حساب خارج شدی.";
+  } catch (error) {
+    alert("خطا در خروج از حساب");
+  }
 });
 
+// ثبت محصول
 $("saveProduct").addEventListener("click", saveProduct);
 
 async function saveProduct() {
   const name = $("name").value.trim();
   const description = $("description").value.trim();
   const price = Number($("price").value);
-  const discount = Number($("discount").value || 0);
+  const salePrice = Number($("discount").value || price);
   const stock = Number($("stock").value);
   const category = $("category").value;
 
   if (
     !name ||
     !Number.isSafeInteger(price) || price <= 0 ||
-    !Number.isSafeInteger(stock) || stock < 0 ||
-    !Number.isSafeInteger(discount) || discount < 0 ||
-    discount >= price && discount !== 0
+    !Number.isSafeInteger(salePrice) ||
+    salePrice <= 0 || salePrice > price ||
+    !Number.isSafeInteger(stock) || stock < 0
   ) {
-    $("saveMessage").textContent = "اطلاعات محصول را بررسی کن.";
+    $("saveMessage").textContent =
+      "اطلاعات محصول یا قیمت‌ها را بررسی کن.";
     return;
   }
 
-  $("saveProduct").disabled = true;
+  const button = $("saveProduct");
+  button.disabled = true;
   $("saveMessage").textContent = "در حال ثبت محصول...";
 
   try {
@@ -100,14 +124,15 @@ async function saveProduct() {
       name,
       description,
       price,
-      discount,
-      finalPrice: price - discount,
+      discount: price - salePrice,
+      finalPrice: salePrice,
       stock,
       category,
       createdAt: serverTimestamp()
     });
 
-    $("saveMessage").textContent = "محصول ثبت شد.";
+    $("saveMessage").textContent = "محصول با موفقیت ثبت شد.";
+
     $("name").value = "";
     $("description").value = "";
     $("price").value = "";
@@ -115,20 +140,25 @@ async function saveProduct() {
     $("stock").value = "";
 
     await loadProducts();
+
   } catch (error) {
     console.error(error);
-    $("saveMessage").textContent = "ثبت محصول ناموفق بود.";
+    $("saveMessage").textContent =
+      "ثبت ناموفق بود: " + error.code;
+
   } finally {
-    $("saveProduct").disabled = false;
+    button.disabled = false;
   }
 }
 
+// دریافت محصولات
 async function loadProducts() {
   const list = $("productsList");
   list.textContent = "در حال بارگذاری...";
 
   try {
     const snapshot = await getDocs(collection(db, "products"));
+
     list.replaceChildren();
 
     $("productCount").textContent =
@@ -150,29 +180,41 @@ async function loadProducts() {
 
       const details = document.createElement("p");
       details.textContent =
-        Number(product.finalPrice ?? product.price).toLocaleString("fa-IR") +
-        " تومان";
+        Number(product.finalPrice ?? product.price)
+          .toLocaleString("fa-IR") + " تومان";
+
+      const stock = document.createElement("p");
+      stock.textContent =
+        "موجودی: " + Number(product.stock || 0)
+          .toLocaleString("fa-IR");
 
       const remove = document.createElement("button");
       remove.className = "secondary";
       remove.textContent = "حذف محصول";
 
       remove.addEventListener("click", async () => {
-        if (!confirm("محصول حذف شود؟")) return;
+        if (!confirm("این محصول حذف شود؟")) return;
 
         try {
           await deleteDoc(doc(db, "products", item.id));
           await loadProducts();
         } catch (error) {
           alert("حذف محصول ناموفق بود.");
+          console.error(error);
         }
       });
 
-      card.append(title, details, remove);
+      card.append(title, details, stock, remove);
       list.append(card);
     });
+
   } catch (error) {
     console.error(error);
-    list.textContent = "خطا در دریافت محصولات.";
+    list.textContent =
+      "خطا در دریافت محصولات: " + error.code;
   }
 }
+
+// در شروع، فرم ورود نمایش داده شود
+showLogin();
+$("loginMessage").textContent = "برای ورود، اطلاعات مدیر را وارد کن.";
