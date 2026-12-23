@@ -51,9 +51,11 @@ exports.generateEloraImage=onCall({secrets:[OPENAI_API_KEY],maxInstances:2,timeo
  const productSnap=await db.collection("products").doc(productId).get();
  if(!productSnap.exists)throw new HttpsError("not-found","محصول پیدا نشد.");
  const product=productSnap.data();
+ const imageInput=[{type:"input_text",text:"Create a premium, photorealistic e-commerce promotional image for this product: "+clean(product.name,120)+". User direction: "+prompt+". Preserve the exact product design from the reference photo. Do not invent product features. No text, no logos, no watermark."}];
+ if(typeof product.imageData==="string"&&product.imageData.startsWith("data:image/"))imageInput.push({type:"input_image",image_url:product.imageData});
  const response=await client().responses.create({
   model:MODEL,
-  input:"Create a premium, photorealistic e-commerce promotional image for this product: "+clean(product.name,120)+". User direction: "+prompt+". Keep the real product identity and design accurate if a reference image is supplied. No text, no logos, no watermark.",
+  input:[{role:"user",content:imageInput}],
   tools:[{type:"image_generation",model:"gpt-image-2.5-flare",action:"generate"}]
  });
  const generated=response.output.find(x=>x.type==="image_generation_call"&&x.result);
