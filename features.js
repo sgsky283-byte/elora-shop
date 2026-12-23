@@ -1,0 +1,18 @@
+import {db} from "./firebase-config.js";
+import {collection,getDocs} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
+const $=id=>document.getElementById(id), money=n=>Number(n||0).toLocaleString("fa-IR")+" تومان";
+const read=k=>{try{return JSON.parse(localStorage.getItem("elora-"+k)||"[]")}catch{return[]}};
+const write=(k,v)=>localStorage.setItem("elora-"+k,JSON.stringify(v));
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const safeImg=s=>{try{const u=new URL(String(s||""),location.href);return ["https:","http:"].includes(u.protocol)?u.href:""}catch{return""}};
+let products=[];
+function card(p){const img=safeImg(p.imageUrl||p.imageData);return `<article class="product-card"><a class="product-photo" href="./product.html?id=${encodeURIComponent(p.id)}">${img?`<img loading="lazy" src="${esc(img)}" alt="${esc(p.name)}">`:'<div class="product-placeholder">✧</div>'}</a><div class="product-info"><h3>${esc(p.name||"محصول الورا")}</h3><div class="product-price">${money(p.finalPrice??p.price)}</div><div class="product-actions"><button data-unwish="${esc(p.id)}">حذف از علاقه‌مندی</button><button data-addcompare="${esc(p.id)}">افزودن به مقایسه</button></div></div></article>`}
+async function load(){try{const s=await getDocs(collection(db,"products"));products=s.docs.map(d=>({id:d.id,...d.data()})).filter(p=>p.active!==false)}catch(e){console.error(e);products=[]}
+if($("featureGrid")){const ids=read("wish"),items=ids.map(id=>products.find(p=>p.id===id)).filter(Boolean);$("featureGrid").innerHTML=items.length?items.map(card).join(""):'<div class="loading-card">هنوز محصولی به علاقه‌مندی‌ها اضافه نکرده‌ای.</div>';document.querySelectorAll("[data-unwish]").forEach(b=>b.onclick=()=>{write("wish",read("wish").filter(x=>x!==b.dataset.unwish));load()});document.querySelectorAll("[data-addcompare]").forEach(b=>b.onclick=()=>addCompare(b.dataset.addcompare))}
+if($("compareGrid"))renderCompare()}
+function addCompare(id){let ids=read("compare");if(ids.includes(id)){alert("این محصول از قبل در فهرست مقایسه است.");return}if(ids.length>=3){alert("حداکثر ۳ محصول قابل مقایسه است.");return}ids.push(id);write("compare",ids);if($("compareGrid"))renderCompare();else alert("محصول به مقایسه اضافه شد.")}
+function renderCompare(){const ids=read("compare"),items=ids.map(id=>products.find(p=>p.id===id)).filter(Boolean);if(!items.length){$("compareGrid").innerHTML='<div class="loading-card">برای شروع، از صفحه محصولات گزینه «مقایسه» را انتخاب کن.</div>';return}
+const fields=[["قیمت نقدی",p=>money(p.finalPrice??p.price)],["قیمت قبلی",p=>p.price?money(p.price):"—"],["دسته‌بندی",p=>esc(p.category||"—")],["قیمت هر قسط",p=>p.installmentPrice?money(p.installmentPrice):"ثبت نشده"],["توضیحات",p=>esc(p.description||"اطلاعاتی ثبت نشده")],["ویژگی‌ها",p=>esc(Array.isArray(p.features)?p.features.join("، "):(p.specifications||"ثبت نشده"))]];
+$("compareGrid").innerHTML=`<div class="compare-table-wrap"><table class="compare-table"><thead><tr><th>مشخصات</th>${items.map(p=>`<th><div class="compare-product-name">${esc(p.name||"محصول")}</div><button class="compare-remove" data-uncompare="${esc(p.id)}">حذف ×</button></th>`).join("")}</tr></thead><tbody>${fields.map(([label,fn])=>`<tr><th>${label}</th>${items.map(p=>`<td>${fn(p)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
+document.querySelectorAll("[data-uncompare]").forEach(b=>b.onclick=()=>{write("compare",read("compare").filter(x=>x!==b.dataset.uncompare));renderCompare()})}
+load();
