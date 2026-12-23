@@ -56,7 +56,21 @@ $("backupRestore").onclick=async()=>{const file=$("backupFile").files[0];if(!fil
 async function load(){await Promise.all([loadProducts(),loadOrders(),loadPages(),loadShippingSettings(),loadCoupons(),loadBanners(),loadLoyaltySettings(),loadSupportTickets(),loadReviewQueue()])}
 onAuthStateChanged(auth,u=>{if(u?.uid===ADMIN_UID)load()});
 $("saveProduct").onclick=async()=>{const b=$("saveProduct");b.disabled=true;try{const data={name:$("name").value.trim(),category:$("category").value,price:Number($("price").value),finalPrice:Number($("finalPrice").value||$("price").value),installmentPrice:Number($("installmentPrice").value||0),variants:$("variants").value.split(/[،,]/).map(v=>v.trim()).filter(Boolean),stockQty:$("stockQty").value===""?null:Math.max(0,Math.floor(Number($("stockQty").value))),description:$("description").value.trim(),updatedAt:serverTimestamp()};if(!data.name||data.price<=0)throw Error("نام و قیمت معتبر وارد کن.");const f=$("photo").files[0];if(f){const r=ref(storage,"products/"+auth.currentUser.uid+"/"+Date.now()+"-"+f.name.replace(/[^\w.-]/g,"_"));await uploadBytes(r,f);data.imageUrl=await getDownloadURL(r)}const m=$("model").files[0];if(m){const r=ref(storage,"models/"+auth.currentUser.uid+"/"+Date.now()+"-"+m.name);await uploadBytes(r,m,{contentType:"model/gltf-binary"});data.modelUrl=await getDownloadURL(r)}let savedProductId=$("productId").value;if(savedProductId)await updateDoc(doc(db,"products",savedProductId),data);else{data.createdAt=serverTimestamp();const created=await addDoc(collection(db,"products"),data);savedProductId=created.id}
-if(Number.isFinite(data.stockQty)&&data.stockQty>0){const alerts=await getDocs(query(collection(db,"stockAlerts"),where("productId","==",savedProductId),where("status","==","new")));if(!alerts.empty){const batch=writeBatch(db);let count=0;for(const a of alerts.docs.slice(0,400)){const x=a.data();if(x.customerUid)batch.set(doc(collection(db,"notifications")),{customerUid:x.customerUid,title:"محصول دوباره موجود شد",message:(data.name||"محصول مورد علاقه‌ات")+" دوباره در الورا موجود شده است.",read:false,createdAt:serverTimestamp()});batch.update(a.ref,{status:"notified",notifiedAt:serverTimestamp()});count++}if(count)await batch.commit()}}
+if(Number.isFinite(data.stockQty)&&data.stockQty>0){
+ const alerts=await getDocs(query(collection(db,"stockAlerts"),where("productId","==",savedProductId),where("status","==","new")));
+ if(!alerts.empty){
+  const pending=alerts.docs;
+  for(let offset=0;offset<pending.length;offset+=200){
+   const batch=writeBatch(db);
+   for(const a of pending.slice(offset,offset+200)){
+    const x=a.data();
+    if(x.customerUid)batch.set(doc(collection(db,"notifications")),{customerUid:x.customerUid,title:"محصول دوباره موجود شد",message:(data.name||"محصول مورد علاقه‌ات")+" دوباره در الورا موجود شده است.",read:false,createdAt:serverTimestamp()});
+    batch.update(a.ref,{status:"notified",notifiedAt:serverTimestamp()});
+   }
+   await batch.commit();
+  }
+ }
+}
 $("saveMessage").textContent="محصول ذخیره شد.";$("productId").value="";loadProducts()}catch(e){$("saveMessage").textContent=e.message||"ذخیره ناموفق بود."}finally{b.disabled=false}};
 $("resetForm").onclick=()=>{["productId","name","price","finalPrice","installmentPrice","variants","stockQty","description","photo","model"].forEach(x=>$(x).value="")};
 
