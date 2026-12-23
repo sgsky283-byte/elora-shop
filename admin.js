@@ -42,17 +42,52 @@ async function compressImage(file){
   }finally{URL.revokeObjectURL(url);}
 }
 
+async function openAdmin(){
+  showDashboard();
+  msg("adminStatus","ورود موفق؛ در حال بارگذاری اطلاعات...");
+  try{
+    await refreshDashboard();
+    await loadProducts();
+    msg("adminStatus","پنل مدیریت آماده است.");
+  }catch(e){
+    console.error("ELORA dashboard:",e);
+    msg("adminStatus","پنل باز شد، اما دریافت بعضی اطلاعات ناموفق بود. قوانین دسترسی Firestore را بررسی کن.");
+  }
+}
 $("loginBtn").addEventListener("click",async()=>{
+  const btn=$("loginBtn");
+  btn.disabled=true;
   msg("loginMessage","در حال ورود...");
   try{
     const r=await signInWithEmailAndPassword(auth,$("email").value.trim(),$("password").value);
-    if(r.user.uid!==ADMIN_UID){await signOut(auth);msg("loginMessage","این حساب دسترسی مدیریت ندارد.");}
-  }catch(e){msg("loginMessage","ورود ناموفق بود؛ ایمیل و رمز را بررسی کن.");}
+    if(r.user.uid!==ADMIN_UID){
+      await signOut(auth);
+      showLogin();
+      msg("loginMessage","این حساب دسترسی مدیریت ندارد.");
+      return;
+    }
+    msg("loginMessage","");
+    await openAdmin();
+  }catch(e){
+    console.error("ELORA login:",e);
+    msg("loginMessage","ورود ناموفق بود؛ ایمیل و رمز را بررسی کن.");
+  }finally{btn.disabled=false;}
 });
 $("logout").addEventListener("click",()=>signOut(auth));
 onAuthStateChanged(auth,async user=>{
-  if(user?.uid===ADMIN_UID){showDashboard();await refreshDashboard();await loadProducts();}
-  else showLogin();
+  if(user?.uid===ADMIN_UID){
+    await openAdmin();
+  }else{
+    showLogin();
+  }
+});
+window.addEventListener("error",e=>{
+  console.error("ELORA page error:",e.error||e.message);
+  msg("adminStatus","خطای اجرای پنل رخ داد؛ صفحه را تازه‌سازی کن و دوباره وارد شو.");
+});
+window.addEventListener("unhandledrejection",e=>{
+  console.error("ELORA async error:",e.reason);
+  msg("adminStatus","بارگذاری بخشی از پنل با خطا روبه‌رو شد؛ دسترسی Firestore را بررسی کن.");
 });
 
 async function refreshDashboard(){
