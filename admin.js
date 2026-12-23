@@ -10,8 +10,23 @@ let productCache = [], orderCache = [], reportCache = [];
 function msg(id, text){ if($(id)) $(id).textContent = text; }
 function esc(v){ return String(v ?? "").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"}[c])); }
 function money(v){ return Number(v||0).toLocaleString("fa-IR")+" تومان"; }
-function showLogin(){ $("login").classList.remove("hidden"); $("dashboard").classList.add("hidden"); }
-function showDashboard(){ $("login").classList.add("hidden"); $("dashboard").classList.remove("hidden"); }
+function showLogin(){
+  const login=$("login"), dashboard=$("dashboard");
+  if(login){login.classList.remove("hidden");login.style.display="block";}
+  if(dashboard){dashboard.classList.add("hidden");dashboard.style.display="none";}
+}
+function showDashboard(){
+  const login=$("login"), dashboard=$("dashboard");
+  if(login){login.classList.add("hidden");login.style.display="none";}
+  if(dashboard){
+    dashboard.classList.remove("hidden");
+    dashboard.style.setProperty("display","block","important");
+    dashboard.style.setProperty("visibility","visible","important");
+    dashboard.style.setProperty("opacity","1","important");
+  }
+  const firstPanel=$("panel-products");
+  if(firstPanel) firstPanel.classList.add("active");
+}
 function tab(name){
   document.querySelectorAll(".panel").forEach(x=>x.classList.remove("active"));
   document.querySelectorAll("#nav button").forEach(x=>x.classList.toggle("active",x.dataset.tab===name));
