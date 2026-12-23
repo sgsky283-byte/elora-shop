@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#f5f1e8"><title>پیگیری سفارش | ELORA</title>
+<link href="https://fonts.googleapis.com/css2?family=Estedad:wght@400;500;600;700&family=Vazirmatn:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="./style.css">
+<style>
+.track-page{min-height:calc(100vh - 82px);background:var(--ivory);display:grid;place-items:center;padding:35px 16px}.track-card{width:min(560px,100%);background:var(--paper);border:1px solid var(--line);padding:clamp(24px,6vw,48px);box-shadow:0 18px 55px #2633280b}.track-card h1{font:600 clamp(25px,5vw,36px) var(--serif);color:var(--deep);margin:0 0 12px}.track-card>p{color:var(--muted);font-size:12px;line-height:2}.track-form{display:flex;gap:9px;margin:25px 0 10px}.track-form input{flex:1;min-width:0;padding:13px;border:1px solid var(--line);background:#fff;font:inherit;direction:ltr;text-align:left}.track-result{margin-top:22px}.track-status{padding:14px;background:#edf0e8;color:var(--green);font-weight:600}.track-meta{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}.track-meta>div{padding:13px;background:#f8f6f0}.track-meta small{display:block;color:var(--muted);font-size:10px;margin-bottom:6px}.track-meta b{font-size:12px;overflow-wrap:anywhere}.track-steps{display:grid;gap:9px;margin-top:18px}.track-step{display:flex;align-items:center;gap:10px;color:#999;font-size:11px}.track-step:before{content:"";width:9px;height:9px;border-radius:50%;background:#ddd}.track-step.done{color:var(--green)}.track-step.done:before{background:var(--gold)}.track-error{color:#9a5146;font-size:12px;margin-top:12px}.track-footer{text-align:center;margin-top:24px}@media(max-width:520px){.track-form{flex-direction:column}.track-form button{width:100%}.track-meta{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header class="site-header"><a class="brand" href="./"><span class="brand-mark">E</span><span><b>ELORA</b><small>DISCOVER YOUR STYLE</small></span></a><a href="./" class="text-link">بازگشت به فروشگاه ↙</a></header>
+<main class="track-page"><section class="track-card"><span class="eyebrow">YOUR ORDER, YOUR WAY</span><h1>پیگیری سفارش</h1><p>شماره سفارش را وارد کن تا آخرین وضعیت ارسال و کد رهگیری پستی را ببینی.</p>
+<form class="track-form" id="trackForm"><input id="orderNumber" autocomplete="off" placeholder="مثلاً EL123456789" required maxlength="40"><button class="primary-btn" type="submit">پیگیری سفارش ↙</button></form>
+<div id="trackMessage" class="muted" aria-live="polite"></div><section id="trackResult" class="track-result" hidden></section>
+<div class="track-footer"><a class="text-link" href="./">بازگشت به ELORA</a></div></section></main>
+<script type="module" src="./tracking.js"></script>
+</body></html>
