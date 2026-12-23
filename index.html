@@ -68,7 +68,15 @@ nav a:hover{color:var(--olive)}
 .empty article img{width:100%;height:260px;max-height:none!important;object-fit:cover!important;border-radius:0!important;background:#f0eee7}
 .empty article h3{font-size:14px;font-weight:600;margin:15px 16px 7px}
 .empty article p{font-size:11px;line-height:1.9;color:var(--muted);margin:5px 16px 13px}
-.empty article p.price{font-size:13px;color:var(--olive-dark);font-weight:700;margin-bottom:18px}
+.empty article p.price{font-size:13px;color:var(--olive-dark);font-weight:700;margin:5px 16px 7px}
+.empty article p.installment-price{font-size:12px;color:#4e5940;font-weight:700;margin:0 16px 3px;padding:10px 12px;background:#eef0e7;border:1px solid #e1e5d8;border-radius:3px}
+.empty article .installment-note{display:block;font-size:9px;color:#858579;margin:0 16px 16px}
+.installment{border:1px solid #dfe2d4;position:relative;overflow:hidden}
+.installment:after{content:"";position:absolute;width:260px;height:260px;border:1px solid rgba(78,89,64,.12);border-radius:50%;left:-80px;top:-115px;pointer-events:none}
+.installment .payment-detail{display:flex;align-items:center;gap:12px;margin-top:12px}
+.installment .payment-icon{width:38px;height:38px;border-radius:50%;background:#dce1d2;color:var(--olive-dark);display:grid;place-items:center;font-size:18px}
+.installment .payment-detail span{font-size:11px;color:#69705d;line-height:1.9}
+.installment .payment-detail b{display:block;color:var(--olive-dark);font-size:12px}
 .empty-message{grid-column:1/-1;background:var(--white);border:1px solid var(--line);padding:50px 20px;text-align:center;color:var(--muted);font-size:13px}
 .installment{background:#e9ebdf;padding:55px 9%;display:flex;align-items:center;justify-content:space-between;gap:25px;flex-wrap:wrap}
 .installment .kicker{color:var(--olive-dark)}
@@ -110,7 +118,7 @@ footer p{font-size:11px;color:#c5c5b9;line-height:2.2;max-width:360px}
  .empty article img{height:180px}
  .empty article h3{font-size:12px;margin:11px 10px 5px}
  .empty article p{margin:5px 10px 10px;font-size:10px}
- .empty article p.price{font-size:11px}
+ .empty article p.price{font-size:11px;margin:5px 10px 7px}.empty article p.installment-price{font-size:11px;margin:0 10px 3px;padding:9px}.empty article .installment-note{margin:0 10px 13px;font-size:8px}
  .installment{padding:35px 7%}
  .installment h2{font-size:21px}
  footer{padding:40px 6% 20px}
@@ -190,7 +198,7 @@ footer p{font-size:11px;color:#c5c5b9;line-height:2.2;max-width:360px}
 </section>
 <section class="installment" id="installments">
  <div><div class="kicker">FLEXIBLE PAYMENT</div><h2>خریدی آسان‌تر، با خیال راحت‌تر</h2><p>مبلغ خریدت را در چهار قسط مساوی پرداخت کن.<br>شفاف، ساده و بدون افزایش قیمت از طرف فروشگاه.</p><a class="primary" href="#products">مشاهده محصولات <span>←</span></a></div>
- <div><strong>پرداخت اقساطی</strong><p>برای تجربه خریدی منعطف‌تر</p></div>
+ <div><strong>پرداخت اقساطی</strong><div class="payment-detail"><div class="payment-icon">✧</div><span><b>۴ قسط مساوی و بدون افزایش قیمت</b>مبلغ هر قسط برای هر محصول، زیر قیمت همان محصول نمایش داده می‌شود.</span></div></div>
 </section>
 </main>
 <footer>
