@@ -4,7 +4,25 @@ service cloud.firestore {
     function admin() {
       return request.auth != null && request.auth.uid == "8HKNXCaTDzPBsUrocjqoB6R6jqw2";
     }
-    match /products/{id} { allow read: if true; allow write: if admin(); }
+    match /products/{id} {
+      allow read: if true;
+      allow create, delete: if admin();
+      allow update: if admin() || (
+        request.auth != null
+        && resource.data.stockQty is number
+        && request.resource.data.stockQty is number
+        && request.resource.data.stockQty < resource.data.stockQty
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['stockQty', 'updatedAt', 'lastStockOrderId'])
+        && request.resource.data.lastStockOrderId is string
+        && !exists(/databases/$(database)/documents/orders/$(request.resource.data.lastStockOrderId))
+        && existsAfter(/databases/$(database)/documents/orders/$(request.resource.data.lastStockOrderId))
+        && getAfter(/databases/$(database)/documents/orders/$(request.resource.data.lastStockOrderId)).data.orderNumber == request.resource.data.lastStockOrderId
+        && getAfter(/databases/$(database)/documents/orders/$(request.resource.data.lastStockOrderId)).data.status == 'pending'
+        && getAfter(/databases/$(database)/documents/orders/$(request.resource.data.lastStockOrderId)).data.inventoryDeducted == true
+        && getAfter(/databases/$(database)/documents/orders/$(request.resource.data.lastStockOrderId)).data.stockDeductions is map
+        && getAfter(/databases/$(database)/documents/orders/$(request.resource.data.lastStockOrderId)).data.stockDeductions.get(id, 0) == resource.data.stockQty - request.resource.data.stockQty
+      );
+    }
     match /coupons/{id} { allow get, list: if admin() || resource.data.active == true; allow write: if admin(); }
     match /settings/{id} { allow read: if true; allow write: if admin(); }
     match /orders/{id} {
@@ -12,6 +30,8 @@ service cloud.firestore {
         && request.resource.data.paymentType == 'card'
         && request.resource.data.paymentStatus == 'unpaid'
         && request.resource.data.status == 'pending'
+        && request.resource.data.inventoryDeducted == true
+        && request.resource.data.stockDeductions is map
         && request.resource.data.total is number
         && request.resource.data.subtotal is number
         && request.resource.data.discount is number
@@ -68,7 +88,7 @@ service cloud.firestore {
     match /notifications/{id} {
       allow create, delete: if admin();
       allow read: if admin() || (request.auth != null && resource.data.customerUid == request.auth.uid);
-      allow update: if admin() || (request.auth != null && resource.data.customerUid == request.auth.uid
+      allow update: if admin() || (request.auth != null && request.auth.uid == resource.data.customerUid
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read'])
         && request.resource.data.read == true);
     }
