@@ -1,5 +1,5 @@
 import { db, auth, storage } from "./firebase-config.js";
-import { collection, addDoc, getDocs, deleteDoc, doc, serverTimestamp, updateDoc, setDoc } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
+import { collection, addDoc, getDocs, deleteDoc, doc, serverTimestamp, updateDoc, setDoc, deleteField } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
 import { signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
 import { ref as storageRef, uploadBytesResumable, getDownloadURL } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-storage.js";
 
@@ -142,6 +142,7 @@ $("saveProduct").addEventListener("click",async()=>{
       msg("saveMessage","در حال آماده‌سازی عکس…");
       const blob=await imageBlob(file), path="products/"+auth.currentUser.uid+"/"+Date.now()+"-"+Math.random().toString(36).slice(2)+".jpg";
       data.imageUrl=await uploadToStorage(path,blob,"image/jpeg",p=>msg("saveMessage","در حال بارگذاری عکس محصول: "+p+"٪"));
+      data.imageData=deleteField();
       msg("saveMessage","عکس بارگذاری شد؛ در حال ذخیره اطلاعات محصول…");
     }
     if(modelFile){
