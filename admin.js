@@ -125,16 +125,22 @@ $("cancelEdit").addEventListener("click",resetProductForm);
 $("saveProduct").addEventListener("click",async()=>{
   const id=$("editProductId").value, name=$("name").value.trim(), description=$("description").value.trim();
   const price=Number($("price").value), sale=Number($("discount").value||price), stock=Number($("stock").value), installmentPrice=Number($("installmentPrice").value||0), modelUrl=$("modelUrl").value.trim(), category=$("category").value, file=$("photo").files[0];
-  if(!name||!Number.isFinite(price)||price<=0||!Number.isInteger(stock)||stock<0||sale<=0||sale>price||installmentPrice<0||!Number.isFinite(installmentPrice)|| (modelUrl&&!/^https:\/\//i.test(modelUrl))){msg("saveMessage","نام، قیمت، قیمت فروش و موجودی را درست وارد کن.");return;}
-  const btn=$("saveProduct");btn.disabled=true;msg("saveMessage","در حال ذخیره...");
+  const btn=$("saveProduct");
+  if(!name||!Number.isFinite(price)||price<=0||!Number.isInteger(stock)||stock<0||sale<=0||sale>price||installmentPrice<0||!Number.isFinite(installmentPrice)|| (modelUrl&&!/^https:\/\//i.test(modelUrl))){msg("saveMessage","اطلاعات را بررسی کن: نام، قیمت اصلی، قیمت فروش و موجودی الزامی و معتبرند.");return;}
+  if(!id&&!file){msg("saveMessage","برای محصول جدید حتماً عکس اصلی انتخاب کن.");return;}
+  btn.disabled=true;msg("saveMessage","در حال ذخیره محصول… لطفاً صفحه را نبند.");
   try{
     const data={name,description,price,discount:price-sale,finalPrice:sale,installmentPrice,modelUrl,stock,category,updatedAt:serverTimestamp()};
     if(file)data.imageData=await compressImage(file);
     if(id) await updateDoc(doc(db,"products",id),data);
-    else {if(!file)throw new Error("برای محصول جدید عکس انتخاب کن.");data.imageData=await compressImage(file);data.createdAt=serverTimestamp();await addDoc(collection(db,"products"),data);}
-    msg("saveMessage",id?"محصول ویرایش شد.":"محصول ثبت شد.");resetProductForm();await loadProducts();await refreshDashboard();
-  }catch(e){msg("saveMessage",e.message||"ذخیره انجام نشد.");}
-  finally{btn.disabled=false;}
+    else {data.createdAt=serverTimestamp();await addDoc(collection(db,"products"),data);}
+    msg("saveMessage",id?"محصول ویرایش شد.":"محصول با موفقیت ثبت شد.");
+    resetProductForm();await loadProducts();await refreshDashboard();
+  }catch(e){
+    console.error("ELORA product save:",e);
+    const code=e?.code?(" ("+e.code+")"):"";
+    msg("saveMessage",(e?.message||"ذخیره انجام نشد.")+code);
+  }finally{btn.disabled=false;}
 });
 
 async function loadProducts(){
