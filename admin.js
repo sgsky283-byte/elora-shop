@@ -1,6 +1,6 @@
 import {db,auth,storage} from "./firebase-config.js";
 import {signInWithEmailAndPassword,signOut,onAuthStateChanged} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
-import {collection,getDocs,getDoc,addDoc,updateDoc,deleteDoc,doc,serverTimestamp,writeBatch,setDoc,Timestamp} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
+import {collection,getDocs,getDoc,addDoc,updateDoc,deleteDoc,doc,serverTimestamp,writeBatch,setDoc,Timestamp,query} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
 import {ref,uploadBytes,getDownloadURL} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-storage.js";
 const ADMIN_UID="8HKNXCaTDzPBsUrocjqoB6R6jqw2";
 const $=id=>document.getElementById(id);
