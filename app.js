@@ -18,7 +18,7 @@ function localEloraAnswer(question){
  if(/پرداخت|قسط|اقساط/.test(q))return "روش پرداخت اقساطی در صفحه محصول و هنگام ثبت سفارش قابل بررسی است. مبلغ هر قسط فقط در صورتی نمایش داده می‌شود که برای محصول ثبت شده باشد.";
  const found=products.filter(p=>{const name=String(p.name||"").toLocaleLowerCase("fa");return name&&q.includes(name)});
  if(found.length){const p=found[0];return "درباره «"+p.name+"»:\nقیمت: "+money(price(p))+"\nموجودی: "+(Number(p.stock)>0?"موجود":"ناموجود")+(Number(p.installmentPrice)>0?"\nهر قسط: "+money(p.installmentPrice):"\nمبلغ هر قسط برای این محصول ثبت نشده است.")+"\n"+(p.description||"توضیحات بیشتری ثبت نشده است.")+"\nصفحه محصول: "+new URL("./product.html?id="+encodeURIComponent(p.id),location.href).href;}
- const words=q.split(/[\\s،,.!?؟]+/).filter(w=>w.length>2);
+ const words=q.split(/[\s،,.!?؟]+/).filter(w=>w.length>2);
  const ranked=products.map(p=>({p,score:words.filter(w=>(String(p.name||"")+" "+String(p.description||"")+" "+String(p.category||"")).toLocaleLowerCase("fa").includes(w)).length})).filter(x=>x.score>0).sort((x,y)=>y.score-x.score);
  if(ranked.length){const p=ranked[0].p;return "شاید منظورت «"+p.name+"» باشد. قیمت "+money(price(p))+" است و وضعیت موجودی: "+(Number(p.stock)>0?"موجود":"ناموجود")+". برای دیدن جزئیات: "+new URL("./product.html?id="+encodeURIComponent(p.id),location.href).href;}
  if(/قیمت|موجودی|محصول/.test(q))return "اسم محصول را دقیق‌تر بنویس تا قیمت و موجودی ثبت‌شده‌اش را پیدا کنم.";
