@@ -270,7 +270,7 @@ $("generateAiImage")?.addEventListener("click",async()=>{
   ctx.fillStyle="#687252";ctx.font="bold 34px Tahoma";ctx.fillText(money(product.finalPrice??product.price),500,1090);
   ctx.fillStyle="#77776d";ctx.font="24px Tahoma";ctx.fillText((caption||"انتخابی خاص برای سلیقه تو").slice(0,55),500,1145);
   ctx.fillStyle="#77776d";ctx.font="18px Tahoma";ctx.fillText("ELORA OFFICIAL STORE",500,1180);
-  generatedPosterData=canvas.toDataURL("image/jpeg",.86);generatedAiProductId=productId;
+  let quality=.78;generatedPosterData=canvas.toDataURL("image/jpeg",quality);while(generatedPosterData.length>620000&&quality>.35){quality-=.08;generatedPosterData=canvas.toDataURL("image/jpeg",quality);}if(generatedPosterData.length>620000)throw new Error("پوستر بیش از حد بزرگ است؛ عکس کوچک‌تری انتخاب کن.");generatedAiProductId=productId;
   $("aiImagePreview").src=generatedPosterData;$("aiImagePreview").classList.remove("hidden");$("applyAiImage").disabled=false;
   msg("aiImageMessage","پوستر آماده شد؛ این ابزار از عکس واقعی محصول استفاده می‌کند و تصویر مولد هوش مصنوعی نیست.");
  }catch(e){console.error(e);msg("aiImageMessage","ساخت پوستر ناموفق بود؛ ممکن است لینک عکس اجازه استفاده در ویرایشگر را ندهد. عکس را مستقیماً در محصول بارگذاری کن.");}
